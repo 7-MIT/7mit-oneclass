@@ -100,6 +100,7 @@
     .lesson-countdown-value{margin-top:6px;font-size:22px;font-weight:950;font-variant-numeric:tabular-nums;letter-spacing:.02em}
     .lesson-countdown-meta{margin-top:5px;color:color-mix(in srgb,var(--accent-primary,#2563eb) 13%,white);font-size:11px;line-height:1.4}
     .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:17px}
+    .stat-link{cursor:pointer;transition:transform .15s,box-shadow .15s}.stat-link:hover{transform:translateY(-2px)}
     .stat,.panel,.role-card{background:rgba(255,255,255,.94);border:1px solid rgba(255,255,255,.95);box-shadow:var(--shadow)}
     .stat{padding:17px;border-radius:19px;min-width:0}.stat-label{color:var(--muted);font-size:13px}
     .stat-value{margin-top:7px;font-size:28px;font-weight:950;font-variant-numeric:tabular-nums}
@@ -1022,6 +1023,10 @@
     .beta-empty{padding:20px 12px;text-align:center;color:var(--muted);border:1px dashed #cbd5e1;border-radius:14px}
     .beta-section-actions{display:flex;gap:8px;flex-wrap:wrap}
     @media(max-width:1050px){.beta-feature-grid{grid-template-columns:1fr}}
+    .beta-feature-grid.single{grid-template-columns:1fr!important;max-width:920px}
+    .beta-feature-grid.single .beta-card-title{display:none}
+    .beta-feature-grid.single .beta-card-head{justify-content:flex-end}
+    .beta-feature-grid.single .beta-card-head:not(:has(button)){display:none}
     @media(max-width:650px){.beta-hero{padding:16px}.beta-card{padding:15px}}
 
 
@@ -12513,6 +12518,9 @@ html[data-theme-resolved="dark"] .quiz-choice-note-v141{
 <button data-page="news"><span class="nav-icon"><i data-lucide="newspaper"></i></span>Berita Kelas</button>
       <button data-page="announcements"><span class="nav-icon"><i data-lucide="megaphone"></i></span>Pengumuman & Kalender</button>
       <button data-page="tasks"><span class="nav-icon"><i data-lucide="list-checks"></i></span>Tugas & Piket</button>
+      <button data-page="classGoalsPage"><span class="nav-icon"><i data-lucide="target"></i></span>Target Kelas</button>
+      <button data-page="appreciationsPage"><span class="nav-icon"><i data-lucide="award"></i></span>Papan Apresiasi</button>
+      <button data-page="lostFoundPage"><span class="nav-icon"><i data-lucide="search"></i></span>Lost &amp; Found</button>
 @@oc[student]
 @@oc[guru,pengurus]
       <button data-page="inventory"><span class="nav-icon"><i data-lucide="package-open"></i></span>Inventaris</button>
@@ -12543,7 +12551,6 @@ html[data-theme-resolved="dark"] .quiz-choice-note-v141{
           <a class="portal-help-link portal-whiteboard-link" href="https://whiteboard.7mit.org" target="_blank" rel="noopener noreferrer"><span class="nav-icon"><i data-lucide="presentation"></i></span><span>Whiteboard</span></a>
 @@oc[/]
           <a class="portal-help-link" href="https://tutorial.7mit.org" target="_blank" rel="noopener noreferrer"><span class="nav-icon"><i data-lucide="circle-help"></i></span><span>Help</span></a>
-          <button data-page="betaFeatures"><span class="nav-icon"><i data-lucide="flask-conical"></i></span>Fitur Kelas</button>
     </nav>
     <div class="sidebar-footer">
 @@oc[student]
@@ -12799,6 +12806,7 @@ html[data-theme-resolved="dark"] .quiz-choice-note-v141{
         <article class="stat"><div class="stat-label">Pengumuman aktif</div><div class="stat-value" id="statAnnouncements">0</div><div class="stat-sub">Informasi untuk kelas</div></article>
         <article class="stat"><div class="stat-label">Tugas belum selesai</div><div class="stat-value" id="statTasks">0</div><div class="stat-sub">Perlu ditindaklanjuti</div></article>
         <article class="stat"><div class="stat-label">Saldo kas</div><div class="stat-value" id="statBalance">Rp0</div><div class="stat-sub">Pemasukan dikurangi pengeluaran</div></article>
+        <article class="stat stat-link" data-go="lostFoundPage" role="link" tabindex="0" aria-label="Buka Lost &amp; Found"><div class="stat-label">Lost &amp; Found</div><div class="stat-value" id="statLostFound">0</div><div class="stat-sub" id="statLostFoundSub">Laporan barang aktif</div></article>
 @@oc[student]
         <article class="stat"><div class="stat-label">Total siswa terdaftar</div><div class="stat-value" id="statStudents">0</div><div class="stat-sub">Diurutkan alfabet A–Z</div></article>
         <article class="stat my-seat-stat" id="mySeatCard" aria-live="polite"><div class="stat-label">Kursi Kamu</div><div class="stat-value" id="mySeatNumber">—</div><div class="stat-sub" id="mySeatName">Memuat data denah kelas…</div></article></div>
@@ -13636,24 +13644,15 @@ html[data-theme-resolved="dark"] .quiz-choice-note-v141{
 
     
 @@oc[/]
-    <section class="page" id="betaFeatures">
+    <section class="page" id="classGoalsPage">
       <header class="topbar">
 @@oc[student]
-        <div class="title"><h2>Fitur Kelas</h2><p>Lihat target, apresiasi, dan informasi barang kelas.</p></div>
+        <div class="title"><h2>Target Kelas</h2><p>Lihat target dan progres bersama kelas.</p></div>
 @@oc[guru,pengurus]
-        <div class="title"><h2>Fitur Kelas</h2><p>Fitur baru untuk target, apresiasi, dan barang kelas.</p></div>
+        <div class="title"><h2>Target Kelas</h2><p>Pantau sasaran dan progres kelas.</p></div>
 @@oc[/]
       </header>
-      <section class="beta-hero">
-@@oc[student]
-        <h3>Fitur Kelas 7 MIT</h3>
-        <p>Fitur Kelas kini merupakan fitur stabil dan dikelola oleh Guru serta Pengurus Kelas.</p>
-@@oc[guru,pengurus]
-        <h3>Pusat Fitur Kelas</h3>
-        <p>Fitur Kelas kini stabil. Semua perubahan tersimpan bersama data kelas dan dapat tampil di portal siswa.</p>
-@@oc[/]
-      </section>
-      <div class="beta-feature-grid">
+      <div class="beta-feature-grid single">
         <section class="beta-card goal">
 @@oc[student]
           <div class="beta-card-head"><div class="beta-card-title"><div class="beta-card-icon"><i data-lucide="target"></i></div><div><h4>Target Kelas</h4><p>Target dan progres bersama.</p></div></div></div>
@@ -13665,6 +13664,17 @@ html[data-theme-resolved="dark"] .quiz-choice-note-v141{
 @@oc[/]
           <div class="goal-list" id="goalList"></div>
         </section>
+      </div>
+    </section>
+    <section class="page" id="appreciationsPage">
+      <header class="topbar">
+@@oc[student]
+        <div class="title"><h2>Papan Apresiasi</h2><p>Kontribusi positif siswa di kelas.</p></div>
+@@oc[guru,pengurus]
+        <div class="title"><h2>Papan Apresiasi</h2><p>Berikan penghargaan untuk kontribusi positif.</p></div>
+@@oc[/]
+      </header>
+      <div class="beta-feature-grid single">
         <section class="beta-card appreciation">
 @@oc[student]
           <div class="beta-card-head"><div class="beta-card-title"><div class="beta-card-icon"><i data-lucide="award"></i></div><div><h4>Papan Apresiasi</h4><p>Kontribusi positif siswa.</p></div></div></div>
@@ -13676,6 +13686,17 @@ html[data-theme-resolved="dark"] .quiz-choice-note-v141{
 @@oc[/]
           <div class="appreciation-list" id="appreciationList"></div>
         </section>
+      </div>
+    </section>
+    <section class="page" id="lostFoundPage">
+      <header class="topbar">
+@@oc[student]
+        <div class="title"><h2>Lost &amp; Found</h2><p>Informasi barang hilang dan ditemukan.</p></div>
+@@oc[guru,pengurus]
+        <div class="title"><h2>Lost &amp; Found</h2><p>Catat barang hilang dan ditemukan.</p></div>
+@@oc[/]
+      </header>
+      <div class="beta-feature-grid single">
         <section class="beta-card lost">
 @@oc[student]
           <div class="beta-card-head"><div class="beta-card-title"><div class="beta-card-icon"><i data-lucide="search"></i></div><div><h4>Lost &amp; Found</h4><p>Informasi barang hilang dan ditemukan.</p></div></div></div>
@@ -16800,6 +16821,8 @@ window.supabase={createClient:(u,k)=>new S(u,k)};
     document.body.classList.toggle("menu-open",open);
   }
   function showPage(id){
+    if(id==="betaFeatures")id="classGoalsPage"; // tautan/riwayat lama ke "Fitur Kelas"
+    if(!document.getElementById(id))id="dashboard";
     $$(".page").forEach(p=>p.classList.toggle("active",p.id===id));
     $$("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
     closeMobileMenu();
@@ -16812,6 +16835,7 @@ window.supabase={createClient:(u,k)=>new S(u,k)};
   }
   $("#nav").addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(b)showPage(b.dataset.page)});
   document.addEventListener("click",e=>{const go=e.target.closest("[data-go]");if(go)showPage(go.dataset.go)});
+  document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target?.matches?.("[data-go][role=link]")){e.preventDefault();showPage(e.target.dataset.go)}});
   $("#menuToggle").onclick=toggleMobileMenu;
   $("#sidebarScrim").onclick=closeMobileMenu;
 
@@ -17146,6 +17170,12 @@ function setCurrentLessonSubject(value){
     $("#statTasks").textContent=portalData.tasks.filter(x=>x.status!=="Selesai").length;
     $("#statBalance").textContent=money(totals.balance);
     $("#statStudents").textContent=portalData.students.length;
+    {const lf=Array.isArray(portalData.lostFound)?portalData.lostFound:[];
+     const st=x=>String(x?.status||"").trim().toLowerCase();
+     const lost=lf.filter(x=>st(x)==="hilang").length,found=lf.filter(x=>st(x)==="ditemukan").length,done=lf.filter(x=>st(x)==="selesai").length;
+     const v=$("#statLostFound"),sub=$("#statLostFoundSub");
+     if(v)v.textContent=lf.length-done;
+     if(sub)sub.textContent=lf.length?`${lost} hilang · ${found} ditemukan · ${done} selesai`:"Belum ada laporan barang";}
     const upcoming=[...portalData.agenda].filter(x=>!x.date||x.date>=todayISO()).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,4);
     $("#dashboardAgenda").innerHTML=upcoming.length?upcoming.map(x=>`<div class="list-card"><div><h4>${esc(x.title)}</h4><p>${formatDate(x.date)}${x.time?" • "+esc(x.time)+" WIB":""}${x.location?" • "+esc(x.location):""}</p></div>${badge("Agenda","blue")}</div>`).join(""):emptyCards();
     $("#dashboardRoles").innerHTML=EXECUTIVE_SUMMARY.map(item=>`<div class="list-card"><div><h4>${esc(item.role)}</h4><p>${item.names.map(name=>esc(name)).join("<br>")}</p></div>${badge(item.badge,item.badge==="Keuangan"?"amber":item.badge==="Administrasi"?"green":"blue")}</div>`).join("");
@@ -26684,7 +26714,7 @@ passwordToggle?.addEventListener("click",()=>{
   /* ===== 7 MIT AI AGENT CONTROL ENGINE ===== */
   const K7_AI_SAFE_AUTO_ACTIONS=new Set(["navigate","set_theme","set_accent","refresh_data"]);
   const K7_AI_DATA_TYPES=new Set(["news","announcement","agenda","task","duty","finance","inventory","student","document","poll","goal","appreciation","lostfound"]);
-  const K7_AI_PAGE_IDS=new Set(["dashboard","learningSchool","finance","news","announcements","tasks","chats","achievements","students","documents","officers","settings","betaFeatures","inventory"]);
+  const K7_AI_PAGE_IDS=new Set(["dashboard","learningSchool","finance","news","announcements","tasks","chats","achievements","students","documents","officers","settings","classGoalsPage","appreciationsPage","lostFoundPage","inventory"]);
 
   function k7AiActionSummary(action){
     const p=action?.payload||{},kind=String(action?.action||"");
@@ -30756,7 +30786,7 @@ setInterval(()=>{if(!document.hidden&&!$('#somModal')?.classList.contains('open'
     return nav?.dataset?.page||'dashboard';
   }
   function pageLabel(id){
-    const map={dashboard:'Ringkasan',finance:'Keuangan',learningSchool:'Belajar',files:'Files',notes:'Catatan',news:'Berita Kelas',announcements:'Pengumuman & Kalender',tasks:'Tugas & Piket',settings:'Pengaturan',documents:'Dokumen & Voting',officers:'Struktur Organisasi',classMap:'Denah Kelas',betaFeatures:'Fitur Kelas'};
+    const map={dashboard:'Ringkasan',finance:'Keuangan',learningSchool:'Belajar',files:'Files',notes:'Catatan',news:'Berita Kelas',announcements:'Pengumuman & Kalender',tasks:'Tugas & Piket',settings:'Pengaturan',documents:'Dokumen & Voting',officers:'Struktur Organisasi',classMap:'Denah Kelas',classGoalsPage:'Target Kelas',appreciationsPage:'Papan Apresiasi',lostFoundPage:'Lost & Found'};
     return map[id]||String(id||'Dashboard').replace(/([a-z])([A-Z])/g,'$1 $2');
   }
   function fillContext(){
