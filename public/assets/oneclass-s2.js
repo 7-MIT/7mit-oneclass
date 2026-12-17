@@ -363,7 +363,7 @@
     var x=A.sel,r=A.result||{},p=r.payment||{};
     if(r.final==='approved')return card({eyebrow:'Pembayaran selesai',title:'Pembayaran dikonfirmasi',sub:'P'+x.cycle_no+' · '+money(p.amount),
       body:alertBox('success',r.left>0?'Cicilan diterima. Sisa P'+x.cycle_no+' '+money(r.left)+'.':'P'+x.cycle_no+' sudah lunas.','Sudah masuk Catatan Keuangan Kelas. Terima kasih!'),
-      foot:'<span class="m7-card-meta">Dikonfirmasi petugas POS</span><button type="button" class="m7-btn m7-btn-primary" data-s2-done>Kembali ke daftar</button>'});
+      foot:'<button type="button" class="m7-btn" data-kp-showtx="'+esc(p.id||'')+'" data-kp-scope="dues">Lihat bukti transaksi</button><button type="button" class="m7-btn m7-btn-primary" data-s2-done>Kembali ke daftar</button>'});
     if(r.final==='expired')return card({eyebrow:'Waktu habis',title:'Pembayaran kedaluwarsa',sub:'P'+x.cycle_no+' · '+money(p.amount),
       body:alertBox('warning','Pembayaran tidak diselesaikan dalam 15 menit.',(p.method==='cash'?'Kode '+esc(p.cash_code||'')+' sudah tidak berlaku.':'Jangan transfer ke QRIS untuk pembayaran ini lagi.')+' Buat pembayaran baru untuk melunasi P'+x.cycle_no+'.'),
       foot:'<span class="m7-card-meta">Dibatalkan otomatis oleh sistem</span><button type="button" class="m7-btn m7-btn-primary" data-s2-done>Buat pembayaran baru</button>'});

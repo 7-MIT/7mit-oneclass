@@ -119,7 +119,7 @@
       var x=pCtx(),r=P.result||{},p=r.payment||{},lab='P'+(x.cy.cycle_no||'');
       if(r.final==='approved')return card({eyebrow:'Pembayaran selesai',title:'Pembayaran dikonfirmasi',sub:lab+' · '+money(p.amount),
         body:alertBox('success',x.remaining>0?'Cicilan diterima. Sisa '+lab+' '+money(x.remaining)+'.':lab+' sudah lunas.','Sudah masuk Catatan Keuangan Kelas. Terima kasih!'),
-        foot:'<button type="button" class="m7-btn" data-go="txCenter">Lihat bukti transaksi</button><button type="button" class="m7-btn m7-btn-primary" data-kp-done>Selesai</button>'});
+        foot:'<button type="button" class="m7-btn" data-kp-showtx="'+esc(p.id||'')+'" data-kp-scope="dues">Lihat bukti transaksi</button><button type="button" class="m7-btn m7-btn-primary" data-kp-done>Selesai</button>'});
       if(r.final==='expired')return card({eyebrow:'Waktu habis',title:'Pembayaran kedaluwarsa',sub:lab+' · '+money(p.amount),
         body:alertBox('warning','Pembayaran tidak diselesaikan dalam 30 menit.',(p.method==='cash'?'Kode '+esc(p.cash_code||'')+' sudah tidak berlaku.':'Jangan transfer ke QRIS untuk pembayaran ini lagi.')+' Buat pembayaran baru untuk melunasi '+lab+'.'),
         foot:'<span class="m7-card-meta">Dibatalkan otomatis oleh sistem</span><button type="button" class="m7-btn m7-btn-primary" data-kp-done>Buat pembayaran baru</button>'});
@@ -338,7 +338,7 @@
     }
 
     /* ================= Transaksi ================= */
-    var T={mode:'mine',scope:'all',status:'all',q:'',rows:null,sum:{},perm:{},err:null,loading:false,sel:null,selKey:null,selErr:null,selLoading:false};
+    var T={mode:'mine',scope:'all',status:'all',q:'',rows:null,sum:{},perm:{},err:null,loading:false,sel:null,selKey:null,selErr:null,selLoading:false,inv:null,pend:null};
     var troot=function(){return document.getElementById('kpTxRoot')};
     var tx=function(a,p){return call('transaction-center-api',a,p)};
     function txCat(s){if(s==='approved'||s==='paid')return 'completed';if(s==='rejected')return 'rejected';if(s==='cancelled'||s==='expired')return 'cancelled';return 'processing'}
@@ -351,6 +351,7 @@
       var t=T.sel;if(!t)return card({eyebrow:'Detail',title:'Pilih transaksi',body:empty('Belum ada yang dipilih','Pilih satu transaksi untuk melihat bukti, receipt, dan riwayatnya.')});
       var done=t.status==='approved'||t.status==='paid',rk=t.risk||{},lv=String(rk.level||'unknown').toLowerCase(),dec=String(rk.decision||'review').toLowerCase();
       var info=[['ID transaksi',t.transaction_ref||'—'],['Receipt',t.receipt_no||'Belum tersedia'],['Dibuat',dt(t.created_at)],['Selesai',t.completed_at?dt(t.completed_at):'—'],['Pembayar',t.display_name||'—'],['Metode',methodName(t.method)],['Kode pembayaran',t.payment_code||'—'],['Diproses oleh',t.reviewed_by_name||'—']];
+      if(t.cycle_no)info.splice(2,0,['Periode','P'+t.cycle_no+(t.period_start?' · '+dday(t.period_start)+' – '+dday(t.period_end):'')+(t.is_arrear?' (tunggakan)':'')]);
       if(t.plan)info.push(['Plan',String(t.plan).toUpperCase()+' · '+(t.billing_cycle||'')]);
       if(t.activated_until)info.push(['Plan aktif sampai',dt(t.activated_until)]);
       var aiNote=(t.intellegence_result&&(t.intellegence_result.reason||t.intellegence_result.raw_text))||'';
@@ -362,16 +363,39 @@
           (t.proof_url||t.risk?alertBox(riskKind,'intellegence.7mit: '+(dec==='approve'?'rekomendasi setujui':dec==='reject'?'rekomendasi tolak':'review manual')+' · skor risiko '+Number(rk.score||0)+'/100',aiNote||'Rekomendasi saja; keputusan akhir oleh petugas POS.'):'')+
           (t.status_reason||t.review_note?alertBox('','Catatan',t.review_note||t.status_reason):'')+
           '<div><div class="m7-label" style="margin-bottom:6px">Riwayat transaksi</div>'+(tl?'<ol class="kp-timeline">'+tl+'</ol>':'<p class="m7-card-meta">Belum ada riwayat.</p>')+'</div></div>',
-        foot:'<button type="button" class="m7-btn m7-btn-sm" data-kp-copyid="'+esc(t.transaction_ref||'')+'">Salin ID</button>'+(t.proof_url?'<a class="m7-btn m7-btn-sm" href="'+esc(t.proof_url)+'" target="_blank" rel="noopener">Lihat bukti</a>':'')+(done&&t.receipt_no?'<button type="button" class="m7-btn m7-btn-sm" data-kp-link="'+esc(t.receipt_no)+'">Salin link invoice</button>':'')+(done?'<button type="button" class="m7-btn m7-btn-sm m7-btn-primary" data-kp-print>Invoice</button>':'')});
+        foot:'<button type="button" class="m7-btn m7-btn-sm" data-kp-copyid="'+esc(t.transaction_ref||'')+'">Salin ID</button>'+(t.proof_url?'<a class="m7-btn m7-btn-sm" href="'+esc(t.proof_url)+'" target="_blank" rel="noopener">Lihat bukti</a>':'')+(done&&t.receipt_no?'<button type="button" class="m7-btn m7-btn-sm" data-kp-link="'+esc(t.receipt_no)+'">Salin link invoice</button>':'')+(done?'<button type="button" class="m7-btn m7-btn-sm m7-btn-primary" data-kp-invopen>Lihat invoice</button>':'')});
+    }
+    // Invoice di dalam halaman (design.7mit). Cetak / simpan PDF lewat dialog cetak browser.
+    function invoiceView(){
+      var t=T.inv,done=t.status==='approved'||t.status==='paid',no=t.receipt_no||t.transaction_ref||'—';
+      var desc=t.scope==='dues'?(t.title||'Iuran Kelas')+(t.period_start?' · '+dday(t.period_start)+' – '+dday(t.period_end):''):(t.title||'Pricing')+(t.billing_cycle?' · '+t.billing_cycle:'');
+      var note=t.scope==='dues'?(t.is_arrear?'Pembayaran tunggakan iuran kelas 7 MIT.':'Iuran kelas 7 MIT, periode 2 mingguan.'):(t.activated_until?'Plan aktif sampai '+dt(t.activated_until)+'.':'Pembelian plan OneClass.7MIT.');
+      var rows=[['No. invoice',no],['ID transaksi',t.transaction_ref||'—'],['Tanggal dibuat',dt(t.created_at)],['Tanggal lunas',t.completed_at?dt(t.completed_at):'—'],['Metode',methodName(t.method)],['Kode pembayaran',t.payment_code||'—'],['Diproses oleh',t.reviewed_by_name||'—']];
+      var pub=t.receipt_no?location.origin+'/invoice/'+encodeURIComponent(t.receipt_no):'';
+      return '<div class="m7-card kp-invoice" id="kpInvoice"><div class="m7-card-body"><div class="s2-section">'+
+        '<div class="kp-inv-top"><div><div class="m7-card-eyebrow">OneClass.7MIT · Kelas 7 MIT</div><h3 class="kp-inv-title">Invoice</h3><div class="m7-card-meta">'+esc(no)+'</div></div>'+
+          '<div class="kp-inv-stamp'+(done?' is-paid':'')+'">'+(done?'LUNAS':esc(txCat(t.status)==='cancelled'?'DIBATALKAN':txCat(t.status)==='rejected'?'DITOLAK':'BELUM LUNAS'))+'</div></div>'+
+        '<div class="kp-inv-cols"><div><div class="m7-label">Ditagihkan kepada</div><p class="kp-inv-who"><b>'+esc(t.display_name||'—')+'</b>'+(t.payer_username?'<br>'+esc(t.payer_username):'')+(t.payer_role?'<br>'+esc(t.payer_role):'')+'</p></div>'+
+          '<dl class="kp-dl">'+rows.map(function(i){return '<div><dt>'+esc(i[0])+'</dt><dd>'+esc(i[1])+'</dd></div>'}).join('')+'</dl></div>'+
+        table('Rincian invoice',[{t:'Deskripsi'},{t:'Jumlah',num:true}],['<tr><td><b>'+esc(desc)+'</b><div class="m7-card-meta">'+esc(note)+'</div></td><td class="m7-num">'+esc(money(t.amount))+'</td></tr>','<tr class="kp-inv-total"><td><b>Total dibayar</b></td><td class="m7-num"><b>'+esc(money(done?t.amount:0))+'</b></td></tr>'])+
+        (done?alertBox('success','Pembayaran diterima dan tercatat.',t.scope==='dues'?'Sudah masuk Catatan Keuangan Kelas 7 MIT.':'Plan aktif sesuai paket yang dibeli.'):alertBox('warning','Transaksi ini belum lunas.','Invoice resmi tersedia setelah pembayaran dikonfirmasi.'))+
+        (pub?'<p class="m7-card-meta kp-inv-foot">Cek keaslian invoice ini di '+esc(pub)+'</p>':'')+
+      '</div></div><div class="m7-card-foot kp-noprint"><button type="button" class="m7-btn" data-kp-invclose>Kembali</button>'+
+        (pub?'<button type="button" class="m7-btn" data-kp-link="'+esc(t.receipt_no)+'">Salin link</button><a class="m7-btn" href="'+esc(pub)+'" target="_blank" rel="noopener">Buka halaman invoice</a>':'')+
+        '<button type="button" class="m7-btn m7-btn-primary" data-kp-invprint>Cetak / simpan PDF</button></div></div>';
     }
     function renderTx(){
       var el=troot();if(!el)return;
+      if(T.inv){
+        el.innerHTML='<div class="s2-section">'+head([['Transaksi','txCenter'],['Invoice']],'Invoice','Bukti pembayaran resmi. Bisa dicetak atau disimpan sebagai PDF.','data-kp-invclose',false).replace('>Muat ulang<','>Kembali<')+invoiceView()+'</div>';
+        icons();return;
+      }
       var body;
       if(!T.rows){body=T.err?alertBox('danger','Transaksi gagal dimuat.',T.err+' Tekan Muat ulang.'):card({body:loading('Memuat transaksi…')})}
       else{
         var s=T.sum||{},rows=txFiltered(),pos=!!(T.perm.dues_pos||T.perm.pricing_pos);
         var tr=rows.map(function(r){var key=r.scope+':'+r.id,on=T.selKey===key;
-          return '<tr'+(on?' class="kp-sel" aria-selected="true"':'')+'><td><b>'+esc(r.title)+'</b> · '+esc(methodName(r.method))+'<div class="m7-card-meta">'+esc(r.transaction_ref||'ID diproses')+' · '+esc(dt(r.created_at))+(T.mode==='pos'&&r.display_name?' · '+esc(r.display_name):'')+'</div><button type="button" class="m7-btn m7-btn-sm'+(on?' m7-btn-primary':'')+'" style="margin-top:6px" data-kp-detail="'+esc(r.id)+'" data-kp-scope="'+esc(r.scope)+'">Detail</button></td><td class="m7-num">'+esc(money(r.amount))+'<div style="margin-top:4px">'+txBadge(r.status)+'</div></td></tr>'});
+          return '<tr'+(on?' class="kp-sel" aria-selected="true"':'')+'><td><b>'+esc(r.title)+'</b> · '+esc(methodName(r.method))+'<div class="m7-card-meta">'+esc(r.transaction_ref||'ID diproses')+' · '+esc(dt(r.created_at))+(T.mode==='pos'&&r.display_name?' · '+esc(r.display_name):'')+'</div><button type="button" class="m7-btn m7-btn-sm'+(on?' m7-btn-primary':'')+'" style="margin-top:6px" data-kp-detail="'+esc(r.id)+'" data-kp-scope="'+esc(r.scope)+'">Detail</button>'+(txCat(r.status)==='completed'?' <button type="button" class="m7-btn m7-btn-sm" style="margin-top:6px" data-kp-inv="'+esc(r.id)+'" data-kp-scope="'+esc(r.scope)+'">Invoice</button>':'')+'</td><td class="m7-num">'+esc(money(r.amount))+'<div style="margin-top:4px">'+txBadge(r.status)+'</div></td></tr>'});
         body=(pos?'<div class="m7-tabs" role="tablist" aria-label="Tampilan transaksi">'+[['mine','Milik saya'],['pos','Monitor POS']].map(function(m){return '<button type="button" class="m7-tab" role="tab" aria-selected="'+(T.mode===m[0])+'" data-kp-txmode="'+m[0]+'">'+m[1]+'</button>'}).join('')+'</div>':'')+
           '<div class="s2-stats">'+stat('Total transaksi',String(s.total||0),'Iuran + Pricing',true)+stat('Diproses',String(s.pending||0),'Menunggu bayar / review')+stat('Selesai',String(s.completed||0),money(s.total_completed_amount||0)+' tercatat')+stat('Perlu perhatian',String(s.high_risk||0),'Risiko tinggi / sinyal tolak')+'</div>'+
           '<div class="kp-tx-grid">'+card({eyebrow:T.mode==='pos'?'Monitor POS':'Milik saya',title:'Daftar transaksi',
@@ -397,22 +421,24 @@
     async function openTx(){
       if(window.K7Pay.txMode&&window.K7Pay.txMode!==T.mode){T.mode=window.K7Pay.txMode;T.rows=null;T.sel=null;T.selKey=null}
       window.K7Pay.txMode=null;
+      var pend=T.pend;T.pend=null;T.inv=null;
       renderTx();await loadTx();renderTx();
+      if(pend){await detailTx(pend.scope,pend.id);if(pend.invoice&&T.sel)openInvoice()}
     }
+    function openInvoice(){if(!T.sel)return;T.inv=T.sel;renderTx();var r=troot();if(r)r.scrollIntoView({block:'start'})}
+    // Buka Transaksi langsung ke satu transaksi (dipakai setelah pembayaran berhasil).
+    function showTx(scope,id,invoice){T.pend={scope:scope||'dues',id:id,invoice:!!invoice};T.mode='mine';if(window.k7ShowPage)window.k7ShowPage('txCenter');else openTx()}
     async function detailTx(scope,id){
       T.selKey=scope+':'+id;T.selLoading=true;T.selErr=null;renderTx();
       var dEl=document.getElementById('kpTxDetail');if(dEl&&window.innerWidth<900)dEl.scrollIntoView({behavior:'smooth',block:'start'});
       try{var d=await tx('detail',{scope:scope,id:id});T.sel=d.transaction}catch(e){T.selErr=e.message;T.sel=null}
       T.selLoading=false;renderTx();
     }
-    async function printTx(){
-      var t=T.sel;if(!t)return;
-      var w=window.open('','_blank','width=900,height=1000');
-      if(!w){toast('Pop-up invoice diblokir browser. Izinkan pop-up lalu coba lagi.',false);return}
-      w.document.write('<!doctype html><meta charset="utf-8"><title>Menyiapkan invoice…</title><p style="font:14px system-ui;padding:24px">Menyiapkan invoice…</p>');
-      var t0=Date.now();while(!(window.K7Tx&&window.K7Tx.invoiceHtml)&&Date.now()-t0<10000)await new Promise(function(r){setTimeout(r,150)});
-      if(!(window.K7Tx&&window.K7Tx.invoiceHtml)){w.close();toast('Invoice belum siap. Coba lagi sebentar.',false);return}
-      w.document.open();w.document.write(window.K7Tx.invoiceHtml(t));w.document.close();
+    function printInvoice(){
+      var done=function(){document.body.classList.remove('kp-printing');window.removeEventListener('afterprint',done)};
+      document.body.classList.add('kp-printing');window.addEventListener('afterprint',done);
+      try{window.print()}catch(e){done()}
+      setTimeout(done,60000);
     }
 
     /* ================= Navigasi & event ================= */
@@ -421,11 +447,11 @@
       if(id!=='duesPos')stopScan();
       var f=PAGES[id];if(f)f();
     }
-    window.K7Pay={show:show,txMode:window.K7Pay&&window.K7Pay.txMode||null,_watch:watchPay,_state:{P:P,S:S,T:T}};
+    window.K7Pay={show:show,showTx:showTx,txMode:window.K7Pay&&window.K7Pay.txMode||null,_watch:watchPay,_state:{P:P,S:S,T:T}};
 
     document.addEventListener('click',function(e){
       var t=e.target&&e.target.closest?e.target:null;if(!t)return;
-      var b=t.closest('[data-kp-reload],[data-kp-start],[data-kp-back],[data-kp-create],[data-kp-done],[data-kp-resume],[data-kp-copycode],[data-kp-submit],[data-kp-amt],[data-kp-posreload],[data-kp-qf],[data-kp-rf],[data-kp-usecode],[data-kp-redeem],[data-kp-approve],[data-kp-reject],[data-kp-scan],[data-kp-stopscan],[data-kp-copyunpaid],[data-kp-txreload],[data-kp-txmode],[data-kp-txscope],[data-kp-detail],[data-kp-copyid],[data-kp-link],[data-kp-print]');
+      var b=t.closest('[data-kp-reload],[data-kp-start],[data-kp-back],[data-kp-create],[data-kp-done],[data-kp-resume],[data-kp-copycode],[data-kp-submit],[data-kp-amt],[data-kp-posreload],[data-kp-qf],[data-kp-rf],[data-kp-usecode],[data-kp-redeem],[data-kp-approve],[data-kp-reject],[data-kp-scan],[data-kp-stopscan],[data-kp-copyunpaid],[data-kp-txreload],[data-kp-txmode],[data-kp-txscope],[data-kp-detail],[data-kp-copyid],[data-kp-link],[data-kp-invopen],[data-kp-inv],[data-kp-invclose],[data-kp-invprint],[data-kp-showtx]');
       if(!b||b.disabled)return;var d=b.dataset;
       // Bayar Iuran
       if('kpReload' in d){openPay();return}
@@ -459,7 +485,11 @@
       if('kpDetail' in d){detailTx(d.kpScope,d.kpDetail);return}
       if('kpCopyid' in d){copy(d.kpCopyid).then(function(ok){toast(ok?'ID transaksi disalin.':'Gagal menyalin.',ok)});return}
       if('kpLink' in d){var u=location.origin+'/invoice/'+encodeURIComponent(d.kpLink);copy(u).then(function(ok){toast(ok?'Link invoice disalin.':u,ok)});return}
-      if('kpPrint' in d){printTx();return}
+      if('kpInvopen' in d){openInvoice();return}
+      if('kpInv' in d){detailTx(d.kpScope,d.kpInv).then(openInvoice);return}
+      if('kpInvclose' in d){T.inv=null;renderTx();return}
+      if('kpInvprint' in d){printInvoice();return}
+      if('kpShowtx' in d){showTx(d.kpScope||'dues',d.kpShowtx,false);return}
     });
     function keepAmt(){var i=$('#kpAmount');if(i)P.amount=String(num(i.value)||'')}
     function clearAmtErr(i){if(!P.msg)return;P.msg=null;var fl=i.closest('.m7-field');if(fl)fl.classList.remove('is-error');i.removeAttribute('aria-invalid');var h=$('#kpAmountHelp');if(h)h.textContent='Minimal Rp1.000, maksimal '+money(pCtx().remaining)+'.'}
@@ -514,6 +544,17 @@
       '#kpPayRoot{max-width:920px}',
       '#kpTxRoot .kp-tx-grid .m7-table{min-width:0;width:100%}#kpTxRoot .kp-tx-grid .m7-table td:last-child{white-space:nowrap}',
       '#kpPayRoot .oc-rv,#kpPosRoot .oc-rv,#kpTxRoot .oc-rv{opacity:1!important;transform:none!important;animation:none!important}',
+      '.k7ds .kp-invoice{max-width:820px}',
+      '.k7ds .kp-inv-top{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--space-3);flex-wrap:wrap}',
+      '.k7ds .kp-inv-title{font:600 28px/1.1 var(--font-serif,Georgia,serif);margin:4px 0}',
+      '.k7ds .kp-inv-stamp{border:2px solid var(--line-strong,var(--line));color:var(--ink-muted);border-radius:var(--radius-md);padding:6px 14px;font:700 14px/1 var(--font-sans);letter-spacing:.12em}',
+      '.k7ds .kp-inv-stamp.is-paid{border-color:var(--success,#1f7a4d);color:var(--success,#1f7a4d)}',
+      '.k7ds .kp-inv-cols{display:grid;gap:var(--space-4);grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}',
+      '.k7ds .kp-inv-who{margin:6px 0 0;line-height:1.5;color:var(--ink-muted)}.k7ds .kp-inv-who b,.k7ds .kp-inv-title{color:var(--ink)}.k7ds .kp-invoice a.m7-btn{text-decoration:none}',
+      '.k7ds .kp-inv-total td{background:var(--surface-raised)}',
+      '.k7ds .kp-inv-foot{word-break:break-all}',
+      '@media (max-width:640px){.k7ds .kp-inv-cols{grid-template-columns:1fr}}',
+      '@media print{body.kp-printing *{visibility:hidden!important}body.kp-printing #kpInvoice,body.kp-printing #kpInvoice *{visibility:visible!important}body.kp-printing #kpInvoice{position:absolute;left:0;top:0;width:100%;max-width:none;border:0;box-shadow:none;background:#fff;color:#000}body.kp-printing .kp-noprint{display:none!important}}',
       '.k7ds .kp-codebox{display:flex;align-items:center;gap:var(--space-4);flex-wrap:wrap}',
       '.k7ds .kp-qr{width:160px;height:160px;border-radius:var(--radius-md);border:1px solid var(--line);background:#fff;padding:6px}',
       '.k7ds .kp-pos-grid{display:grid;gap:var(--space-4);grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);align-items:start}',
