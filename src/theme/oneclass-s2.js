@@ -127,17 +127,6 @@
     '.k7ds .s2-method input{margin-top:3px;accent-color:var(--maroon);width:18px;height:18px;flex:none}',
     '.k7ds .s2-method b{display:block;color:var(--ink)}',
     '.k7ds .s2-method small{display:block;color:var(--ink-muted);font-size:13px}',
-    '.k7ds .s2-hosthead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap;margin:0 0 var(--space-3)}',
-    '.k7ds .s2-hosthead .m7-btn svg{width:16px;height:16px}',
-    '.dues-shell.as-page{position:static!important;inset:auto!important;z-index:auto!important;padding:0!important;display:none!important}',
-    '.dues-shell.as-page.open{display:block!important}',
-    '.dues-shell.as-page .dues-backdrop,.dues-shell.as-page [data-dues-close],.tx-center.as-page .tx-backdrop,.tx-center.as-page .tx-close{display:none!important}',
-    '.dues-shell.as-page .dues-modal{width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;animation:none!important;border-radius:20px!important}',
-    '.dues-shell.as-page .dues-modal-body{max-height:none!important;overflow:visible!important}',
-    '.tx-center.as-page{position:static!important;inset:auto!important;z-index:auto!important;padding:0!important;display:none!important}',
-    '.tx-center.as-page.open{display:block!important}',
-    '.tx-center.as-page .tx-shell{width:100%!important;max-width:none!important;height:calc(100dvh - 190px)!important;min-height:560px;box-shadow:none!important;animation:none!important;border-radius:20px!important}',
-    '@media(max-width:640px){.tx-center.as-page .tx-shell{height:auto!important;min-height:0;border-radius:16px!important}.tx-center.as-page .tx-body{overflow:visible!important}}',
     '.k7ds .s2-timer{display:grid;gap:var(--space-1);padding:var(--space-3);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface-raised)}',
     '.k7ds .s2-timer .m7-progress-top span:first-child{display:inline-flex;align-items:center;gap:6px}',
     '.k7ds .s2-timer .m7-progress-top svg{width:16px;height:16px}',
@@ -524,68 +513,25 @@
     }
   });
 
-  // ---- Bayar Iuran, POS Iuran, dan Pusat Transaksi tampil sebagai halaman, bukan pop-up ----
-  // Isi & logika lamanya (ID, handler, realtime) dipakai utuh; elemennya dipindah ke dalam halaman.
-  var HOSTS={
-    duesPay:{root:'classDuesFeature',api:'K7Dues',mode:'pay',crumb:'Bayar Iuran',lead:'Bayar iuran periode berjalan dengan Cash atau QRIS kelas.'},
-    duesPos:{root:'classDuesFeature',api:'K7Dues',mode:'pos',crumb:'POS Iuran',lead:'Redeem kode cash dan konfirmasi bukti QRIS, termasuk pembayaran tunggakan.'},
-    txCenter:{root:'transactionCenter',api:'K7Tx',mode:'mine',crumb:'Transaksi',lead:'Bukti dan riwayat transaksi milikmu: iuran, pricing, dan receipt.'}
-  };
-  var hostSeq=0;
-  function waitFor(fn,ms){var t0=Date.now();return new Promise(function(res){(function poll(){var v=fn();if(v||Date.now()-t0>ms)return res(v);setTimeout(poll,120)})()})}
-  function hostHead(id){
-    var h=HOSTS[id],el=document.querySelector('[data-host-head="'+id+'"]');if(!el||el.dataset.ready)return;el.dataset.ready='1';
-    el.innerHTML='<div class="s2-hosthead"><nav aria-label="Breadcrumb"><ol class="m7-crumbs"><li><a data-go="finance" role="link" tabindex="0">Keuangan Kelas</a></li><li><span aria-current="page">'+esc(h.crumb)+'</span></li></ol></nav>'+
-      '<button type="button" class="m7-btn m7-btn-ghost m7-btn-sm" data-go="finance"><i data-lucide="arrow-left" aria-hidden="true"></i>Kembali ke Keuangan</button></div>';
-    icons();
-  }
-  function releaseHosts(except){
-    ['K7Dues','K7Tx'].forEach(function(k){
-      var rootId=k==='K7Dues'?'classDuesFeature':'transactionCenter',r=document.getElementById(rootId);
-      if(!r||!r.classList.contains('as-page'))return;
-      if(except&&HOSTS[except]&&HOSTS[except].root===rootId)return;
-      try{window[k]&&window[k].close()}catch(e){}
-      r.classList.remove('open');document.body.classList.remove('dues-modal-open');
-    });
-  }
-  async function hostPage(id){
-    var h=HOSTS[id];
-    if(!h){releaseHosts(null);return}
-    releaseHosts(id);
-    var seq=++hostSeq,host=document.getElementById(id+'Host');if(!host)return;
-    hostHead(id);
-    if(!host.firstElementChild||host.firstElementChild.id!==h.root)host.innerHTML='<div class="k7ds">'+card({body:loading('Memuat '+h.crumb+'…')})+'</div>';
-    var api=await waitFor(function(){return window[h.api]},15000);
-    var root=document.getElementById(h.root);
-    if(seq!==hostSeq)return;
-    if(!api||!root){host.innerHTML='<div class="k7ds">'+alertBox('danger',h.crumb+' gagal dimuat.','Muat ulang halaman, lalu coba lagi.')+'</div>';return}
-    if(root.parentElement!==host){host.innerHTML='';host.appendChild(root)}
-    root.classList.add('as-page');root.removeAttribute('aria-hidden');
-    var dlg=root.querySelector('[role="dialog"]');if(dlg){dlg.removeAttribute('role');dlg.removeAttribute('aria-modal')}
-    var pr;try{pr=api.open(h.mode)}catch(e){}
-    document.body.classList.remove('dues-modal-open');
-    try{await pr}catch(e){}
-    document.body.classList.remove('dues-modal-open');
-    if(seq!==hostSeq)return;
-    if(!root.classList.contains('open')){
-      // POS hanya untuk pengurus/guru: setMode menolak → kembali ke Keuangan.
-      if(window.k7ShowPage)window.k7ShowPage('finance');
-    }
-  }
-  // Tombol menu lama membuka halaman, bukan pop-up.
+  // ---- Bayar Iuran, POS Iuran, dan Transaksi: halaman native (lihat /assets/oneclass-pay.js) ----
+  function hostPage(id){if(window.K7Pay&&window.K7Pay.show)window.K7Pay.show(id)}
+  // Tombol menu lama (data-dues-open / data-tx-open) membuka halaman, bukan pop-up.
   document.addEventListener('click',function(e){
-    var t=e.target&&e.target.closest?e.target:null;if(!t)return;
-    var op=t.closest('[data-dues-open]'),tx=t.closest('[data-tx-open]'),cl=t.closest('[data-dues-close],[data-tx-close]');
-    if(cl&&cl.closest('.as-page')){e.preventDefault();e.stopImmediatePropagation();if(window.k7ShowPage)window.k7ShowPage('finance');return}
-    if(!window.k7ShowPage)return;
-    if(op){e.preventDefault();e.stopImmediatePropagation();document.querySelectorAll('.dues-launch-wrap.open').forEach(function(x){x.classList.remove('open')});window.k7ShowPage(op.dataset.duesOpen==='pos'?'duesPos':'duesPay');return}
-    if(tx&&(tx.dataset.txOpen||'mine')==='mine'){e.preventDefault();e.stopImmediatePropagation();document.querySelectorAll('.dues-launch-wrap.open').forEach(function(x){x.classList.remove('open')});window.k7ShowPage('txCenter');return}
+    var t=e.target&&e.target.closest?e.target:null;if(!t||!window.k7ShowPage)return;
+    var op=t.closest('[data-dues-open]'),tx=t.closest('[data-tx-open]');
+    if(!op&&!tx)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    document.querySelectorAll('.dues-launch-wrap.open').forEach(function(x){x.classList.remove('open')});
+    if(op)window.k7ShowPage(op.dataset.duesOpen==='pos'?'duesPos':'duesPay');
+    else{if(window.K7Pay)window.K7Pay.txMode=(tx.dataset.txOpen==='pos'?'pos':'mine');window.k7ShowPage('txCenter')}
   },true);
+  // Komponen bersama untuk oneclass-pay.js
+  window.K7UI={esc:esc,money:money,icons:icons,dt:dt,dday:dday,badge:badge,alertBox:alertBox,card:card,empty:empty,table:table,who:who,loading:loading,stat:stat,progress:progress,steps:steps,toast:toast,confirm:confirmDialog,call:call,dues:dues,uploadSigned:uploadSigned,searchIco:searchIco,uploadIco:uploadIco,STAFF:STAFF,MODE:MODE,QRIS:QRIS_FALLBACK};
 
   window.K7S2={hostPage:hostPage,confirm:confirmDialog,openCenter:openCenter,openArrears:openArrears,renderDash:renderDash,_watch:watchPayment,_ranges:ranges,_waText:function(){return C.roster?waText():''}};
 
   function start(){
-    var cur=document.querySelector('.page.active');if(cur&&HOSTS[cur.id])hostPage(cur.id);
+    var cur=document.querySelector('.page.active');if(cur)hostPage(cur.id);
     renderDash().catch(function(){});
     var fin=document.getElementById('finance');if(fin&&fin.classList.contains('active'))openCenter();
     var arr=document.getElementById('duesArrears');if(arr&&arr.classList.contains('active'))openArrears();
