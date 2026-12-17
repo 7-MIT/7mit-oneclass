@@ -127,6 +127,24 @@
     '.k7ds .s2-method input{margin-top:3px;accent-color:var(--maroon);width:18px;height:18px;flex:none}',
     '.k7ds .s2-method b{display:block;color:var(--ink)}',
     '.k7ds .s2-method small{display:block;color:var(--ink-muted);font-size:13px}',
+    '.k7ds .s2-hosthead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap;margin:0 0 var(--space-3)}',
+    '.k7ds .s2-hosthead .m7-btn svg{width:16px;height:16px}',
+    '.dues-shell.as-page{position:static!important;inset:auto!important;z-index:auto!important;padding:0!important;display:none!important}',
+    '.dues-shell.as-page.open{display:block!important}',
+    '.dues-shell.as-page .dues-backdrop,.dues-shell.as-page [data-dues-close],.tx-center.as-page .tx-backdrop,.tx-center.as-page .tx-close{display:none!important}',
+    '.dues-shell.as-page .dues-modal{width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;animation:none!important;border-radius:20px!important}',
+    '.dues-shell.as-page .dues-modal-body{max-height:none!important;overflow:visible!important}',
+    '.tx-center.as-page{position:static!important;inset:auto!important;z-index:auto!important;padding:0!important;display:none!important}',
+    '.tx-center.as-page.open{display:block!important}',
+    '.tx-center.as-page .tx-shell{width:100%!important;max-width:none!important;height:calc(100dvh - 190px)!important;min-height:560px;box-shadow:none!important;animation:none!important;border-radius:20px!important}',
+    '@media(max-width:640px){.tx-center.as-page .tx-shell{height:auto!important;min-height:0;border-radius:16px!important}.tx-center.as-page .tx-body{overflow:visible!important}}',
+    '.k7ds .s2-timer{display:grid;gap:var(--space-1);padding:var(--space-3);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface-raised)}',
+    '.k7ds .s2-timer .m7-progress-top span:first-child{display:inline-flex;align-items:center;gap:6px}',
+    '.k7ds .s2-timer .m7-progress-top svg{width:16px;height:16px}',
+    '.k7ds .s2-timer-val{font:700 18px/1 var(--font-sans);font-variant-numeric:tabular-nums;color:var(--ink)}',
+    '.k7ds .s2-timer-note{color:var(--ink-muted);font-size:12px}',
+    '.k7ds .s2-timer.is-low{border-color:var(--maroon)}',
+    '.k7ds .s2-timer.is-low .s2-timer-val{color:var(--maroon)}',
     '.k7ds .s2-code{font:700 32px/1.1 var(--font-sans);letter-spacing:.12em;color:var(--link);font-variant-numeric:tabular-nums;word-break:break-all}',
     '.k7ds .s2-qris{display:block;width:100%;max-width:280px;border-radius:var(--radius-md);border:1px solid var(--line);background:#fff;margin:0 auto}',
     '.k7ds .s2-drop{cursor:pointer;position:relative}',
@@ -327,17 +345,45 @@
         '</div></fieldset></div>',
       foot:'<button type="button" class="m7-btn m7-btn-ghost" data-s2-back>Kembali</button><button type="button" class="m7-btn m7-btn-primary" data-s2-create'+(A.busy?' disabled':'')+'>'+(A.busy?'<span class="m7-spinner" aria-hidden="true"></span>Memproses…':A.method==='cash'?'Buat kode cash':'Lanjut ke QRIS')+'</button>'});
   }
+  // Batas 15 menit untuk menyelesaikan pembayaran tunggakan (server membatalkan otomatis setelah lewat).
+  var LIMIT=15*60e3;
+  function payDeadline(){
+    var r=A.result||{},p=r.payment||{};
+    if(A.step!==3||r.final||r.submitted||!p.expires_at)return 0;
+    if(p.method==='qris'&&A.sel&&A.sel.active_payment&&A.sel.active_payment.id===p.id&&A.sel.active_payment.has_proof)return 0;
+    var t=Date.parse(p.expires_at);return isFinite(t)?t:0;
+  }
+  function mmss(ms){var s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+  function timerHtml(){
+    var t=payDeadline();if(!t)return '';
+    var left=t-Date.now(),pct=Math.max(0,Math.min(100,Math.round(left/LIMIT*100)));
+    return '<div class="s2-timer'+(left<=180e3?' is-low':'')+'" id="s2Timer" role="timer" aria-label="Sisa waktu pembayaran">'+
+      '<div class="m7-progress"><div class="m7-progress-top"><span><i data-lucide="timer" aria-hidden="true"></i> Selesaikan pembayaran dalam</span><span class="s2-timer-val" id="s2TimerVal">'+mmss(left)+'</span></div>'+
+      '<div class="m7-bar" aria-hidden="true"><i id="s2TimerBar" style="width:'+pct+'%"></i></div></div>'+
+      '<small class="s2-timer-note">Lewat 15 menit, pembayaran ini dibatalkan otomatis dan kamu perlu membuat ulang.</small></div>';
+  }
+  function tickTimer(){
+    var t=payDeadline();if(!t)return;
+    var left=t-Date.now(),v=document.getElementById('s2TimerVal'),b=document.getElementById('s2TimerBar'),w=document.getElementById('s2Timer');
+    if(left<=0){A.result=Object.assign({},A.result,{final:'expired'});renderArrears();toast('Waktu pembayaran P'+A.sel.cycle_no+' habis. Pembayaran dibatalkan.',false);setTimeout(function(){loadArrears().then(function(){renderDash()})},65000);return}
+    if(v)v.textContent=mmss(left);
+    if(b)b.style.width=Math.max(0,Math.min(100,Math.round(left/LIMIT*100)))+'%';
+    if(w&&left<=180e3)w.classList.add('is-low');
+  }
   function aStep3(){
     var x=A.sel,r=A.result||{},p=r.payment||{};
     if(r.final==='approved')return card({eyebrow:'Pembayaran selesai',title:'Pembayaran dikonfirmasi',sub:'P'+x.cycle_no+' · '+money(p.amount),
       body:alertBox('success',r.left>0?'Cicilan diterima. Sisa P'+x.cycle_no+' '+money(r.left)+'.':'P'+x.cycle_no+' sudah lunas.','Sudah masuk Catatan Keuangan Kelas. Terima kasih!'),
       foot:'<span class="m7-card-meta">Dikonfirmasi petugas POS</span><button type="button" class="m7-btn m7-btn-primary" data-s2-done>Kembali ke daftar</button>'});
+    if(r.final==='expired')return card({eyebrow:'Waktu habis',title:'Pembayaran kedaluwarsa',sub:'P'+x.cycle_no+' · '+money(p.amount),
+      body:alertBox('warning','Pembayaran tidak diselesaikan dalam 15 menit.',(p.method==='cash'?'Kode '+esc(p.cash_code||'')+' sudah tidak berlaku.':'Jangan transfer ke QRIS untuk pembayaran ini lagi.')+' Buat pembayaran baru untuk melunasi P'+x.cycle_no+'.'),
+      foot:'<span class="m7-card-meta">Dibatalkan otomatis oleh sistem</span><button type="button" class="m7-btn m7-btn-primary" data-s2-done>Buat pembayaran baru</button>'});
     if(r.final==='rejected')return card({eyebrow:'Pembayaran tidak diterima',title:'Pembayaran ditolak atau dibatalkan',sub:'P'+x.cycle_no+' · '+money(p.amount),
       body:alertBox('danger','Petugas tidak mengonfirmasi pembayaran ini.','Cek bukti atau nominalnya, lalu bayar ulang. Tanyakan ke bendahara kalau ragu.'),
       foot:'<span class="m7-card-meta">Tunggakan P'+x.cycle_no+' masih terbuka</span><button type="button" class="m7-btn m7-btn-primary" data-s2-done>Bayar ulang</button>'});
     if(p.method==='cash'){
       return card({eyebrow:'Kode pembayaran cash',title:'Tunjukkan kode ini',sub:'P'+x.cycle_no+' · '+money(p.amount),
-        body:'<div class="s2-section"><div class="s2-code" id="s2CashCode">'+esc(p.cash_code||'—')+'</div>'+
+        body:'<div class="s2-section">'+timerHtml()+'<div class="s2-code" id="s2CashCode">'+esc(p.cash_code||'—')+'</div>'+
           alertBox('warning','Menunggu uang tunai diterima.','Serahkan '+money(p.amount)+' ke bendahara, guru, atau presiden kelas. Mereka memasukkan kode ini di POS Bayar Iuran.')+
           '<div class="s2-loading" role="status"><span class="m7-spinner" aria-hidden="true"></span>Halaman ini berubah otomatis setelah kode diredeem.</div></div>',
         foot:'<button type="button" class="m7-btn" data-s2-copycode>Salin kode</button><button type="button" class="m7-btn m7-btn-primary" data-s2-done>Selesai</button>'});
@@ -349,7 +395,7 @@
     }
     var f=A.file;
     return card({eyebrow:'QRIS kelas',title:'Scan & unggah bukti',sub:'P'+x.cycle_no+' · bayar tepat '+money(p.amount),
-      body:'<div class="s2-section">'+(A.msg?alertBox('danger',A.msg,''):'')+
+      body:'<div class="s2-section">'+timerHtml()+(A.msg?alertBox('danger',A.msg,''):'')+
         '<img class="s2-qris" src="'+esc(r.qris_url||A.qris)+'" alt="QRIS kelas 7 MIT" loading="lazy" decoding="async">'+
         alertBox('','Bayar tepat '+money(p.amount)+'.','Setelah berhasil, unggah screenshot bukti transfer di bawah.')+
         '<label class="m7-drop s2-drop">'+uploadIco+'<strong>Pilih bukti transfer</strong><span>JPG, PNG, WEBP, atau PDF · maks 8 MB</span><input type="file" id="s2ProofFile" accept="image/jpeg,image/png,image/webp,application/pdf"></label>'+
@@ -358,7 +404,7 @@
   }
   function renderArrears(){
     var el=aroot();if(!el)return;
-    var head='<nav aria-label="Breadcrumb"><ol class="m7-crumbs"><li><a data-go="finance" role="link" tabindex="0">Keuangan Kelas</a></li><li><span>Bayar Iuran</span></li><li><span aria-current="page">Bayar Tunggakan Iuran</span></li></ol></nav>'+
+    var head='<nav aria-label="Breadcrumb"><ol class="m7-crumbs"><li><a data-go="finance" role="link" tabindex="0">Keuangan Kelas</a></li><li><a data-go="duesPay" role="link" tabindex="0">Bayar Iuran</a></li><li><span aria-current="page">Bayar Tunggakan Iuran</span></li></ol></nav>'+
       '<div class="s2-head"><div><h2 class="s2-title">Bayar Tunggakan Iuran</h2><p class="s2-lead">Periode sebelumnya yang belum lunas. Bayar dengan Cash atau QRIS kelas.</p></div><button type="button" class="m7-btn m7-btn-ghost m7-btn-sm" data-s2-areload'+(A.busy?' disabled':'')+'>Muat ulang</button></div>'+
       steps(A.step,['Pilih periode','Pilih cara bayar','Selesaikan pembayaran']);
     var body;
@@ -380,7 +426,6 @@
   async function watchPayment(){
     var r=A.result,p=r&&r.payment;
     if(A.step!==3||!p||!p.id||r.final||A.busy)return;
-    if(p.method==='qris'&&!r.submitted&&!(A.sel&&A.sel.active_payment&&A.sel.active_payment.has_proof))return;
     var before=A.sel?Math.round(A.sel.remaining):null;
     try{
       var d=await dues('s2_outstanding');A.items=d.items||[];
@@ -388,8 +433,9 @@
       var still=it&&it.active_payment&&it.active_payment.id===p.id;
       if(still)return;
       var left=it?Math.round(it.remaining):0;
-      A.result=Object.assign({},r,{final:(before!=null&&left<before)||!it?'approved':'rejected',left:left});
-      renderArrears();renderDash();toast(A.result.final==='approved'?'Pembayaran P'+A.sel.cycle_no+' dikonfirmasi.':'Pembayaran P'+A.sel.cycle_no+' tidak diterima.',A.result.final==='approved');
+      var paidNow=(before!=null&&left<before)||!it,dl=payDeadline();
+      A.result=Object.assign({},r,{final:paidNow?'approved':(dl&&Date.now()>=dl-5000)?'expired':'rejected',left:left});
+      renderArrears();renderDash();toast(A.result.final==='approved'?'Pembayaran P'+A.sel.cycle_no+' dikonfirmasi.':A.result.final==='expired'?'Waktu pembayaran P'+A.sel.cycle_no+' habis.':'Pembayaran P'+A.sel.cycle_no+' tidak diterima.',A.result.final==='approved');
     }catch(e){}
   }
   function findItem(id){return (A.items||[]).find(function(x){return x.obligation_id===id})}
@@ -478,9 +524,68 @@
     }
   });
 
-  window.K7S2={confirm:confirmDialog,openCenter:openCenter,openArrears:openArrears,renderDash:renderDash,_watch:watchPayment,_ranges:ranges,_waText:function(){return C.roster?waText():''}};
+  // ---- Bayar Iuran, POS Iuran, dan Pusat Transaksi tampil sebagai halaman, bukan pop-up ----
+  // Isi & logika lamanya (ID, handler, realtime) dipakai utuh; elemennya dipindah ke dalam halaman.
+  var HOSTS={
+    duesPay:{root:'classDuesFeature',api:'K7Dues',mode:'pay',crumb:'Bayar Iuran',lead:'Bayar iuran periode berjalan dengan Cash atau QRIS kelas.'},
+    duesPos:{root:'classDuesFeature',api:'K7Dues',mode:'pos',crumb:'POS Iuran',lead:'Redeem kode cash dan konfirmasi bukti QRIS, termasuk pembayaran tunggakan.'},
+    txCenter:{root:'transactionCenter',api:'K7Tx',mode:'mine',crumb:'Transaksi',lead:'Bukti dan riwayat transaksi milikmu: iuran, pricing, dan receipt.'}
+  };
+  var hostSeq=0;
+  function waitFor(fn,ms){var t0=Date.now();return new Promise(function(res){(function poll(){var v=fn();if(v||Date.now()-t0>ms)return res(v);setTimeout(poll,120)})()})}
+  function hostHead(id){
+    var h=HOSTS[id],el=document.querySelector('[data-host-head="'+id+'"]');if(!el||el.dataset.ready)return;el.dataset.ready='1';
+    el.innerHTML='<div class="s2-hosthead"><nav aria-label="Breadcrumb"><ol class="m7-crumbs"><li><a data-go="finance" role="link" tabindex="0">Keuangan Kelas</a></li><li><span aria-current="page">'+esc(h.crumb)+'</span></li></ol></nav>'+
+      '<button type="button" class="m7-btn m7-btn-ghost m7-btn-sm" data-go="finance"><i data-lucide="arrow-left" aria-hidden="true"></i>Kembali ke Keuangan</button></div>';
+    icons();
+  }
+  function releaseHosts(except){
+    ['K7Dues','K7Tx'].forEach(function(k){
+      var rootId=k==='K7Dues'?'classDuesFeature':'transactionCenter',r=document.getElementById(rootId);
+      if(!r||!r.classList.contains('as-page'))return;
+      if(except&&HOSTS[except]&&HOSTS[except].root===rootId)return;
+      try{window[k]&&window[k].close()}catch(e){}
+      r.classList.remove('open');document.body.classList.remove('dues-modal-open');
+    });
+  }
+  async function hostPage(id){
+    var h=HOSTS[id];
+    if(!h){releaseHosts(null);return}
+    releaseHosts(id);
+    var seq=++hostSeq,host=document.getElementById(id+'Host');if(!host)return;
+    hostHead(id);
+    if(!host.firstElementChild||host.firstElementChild.id!==h.root)host.innerHTML='<div class="k7ds">'+card({body:loading('Memuat '+h.crumb+'…')})+'</div>';
+    var api=await waitFor(function(){return window[h.api]},15000);
+    var root=document.getElementById(h.root);
+    if(seq!==hostSeq)return;
+    if(!api||!root){host.innerHTML='<div class="k7ds">'+alertBox('danger',h.crumb+' gagal dimuat.','Muat ulang halaman, lalu coba lagi.')+'</div>';return}
+    if(root.parentElement!==host){host.innerHTML='';host.appendChild(root)}
+    root.classList.add('as-page');root.removeAttribute('aria-hidden');
+    var dlg=root.querySelector('[role="dialog"]');if(dlg){dlg.removeAttribute('role');dlg.removeAttribute('aria-modal')}
+    var pr;try{pr=api.open(h.mode)}catch(e){}
+    document.body.classList.remove('dues-modal-open');
+    try{await pr}catch(e){}
+    document.body.classList.remove('dues-modal-open');
+    if(seq!==hostSeq)return;
+    if(!root.classList.contains('open')){
+      // POS hanya untuk pengurus/guru: setMode menolak → kembali ke Keuangan.
+      if(window.k7ShowPage)window.k7ShowPage('finance');
+    }
+  }
+  // Tombol menu lama membuka halaman, bukan pop-up.
+  document.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest?e.target:null;if(!t)return;
+    var op=t.closest('[data-dues-open]'),tx=t.closest('[data-tx-open]'),cl=t.closest('[data-dues-close],[data-tx-close]');
+    if(cl&&cl.closest('.as-page')){e.preventDefault();e.stopImmediatePropagation();if(window.k7ShowPage)window.k7ShowPage('finance');return}
+    if(!window.k7ShowPage)return;
+    if(op){e.preventDefault();e.stopImmediatePropagation();document.querySelectorAll('.dues-launch-wrap.open').forEach(function(x){x.classList.remove('open')});window.k7ShowPage(op.dataset.duesOpen==='pos'?'duesPos':'duesPay');return}
+    if(tx&&(tx.dataset.txOpen||'mine')==='mine'){e.preventDefault();e.stopImmediatePropagation();document.querySelectorAll('.dues-launch-wrap.open').forEach(function(x){x.classList.remove('open')});window.k7ShowPage('txCenter');return}
+  },true);
+
+  window.K7S2={hostPage:hostPage,confirm:confirmDialog,openCenter:openCenter,openArrears:openArrears,renderDash:renderDash,_watch:watchPayment,_ranges:ranges,_waText:function(){return C.roster?waText():''}};
 
   function start(){
+    var cur=document.querySelector('.page.active');if(cur&&HOSTS[cur.id])hostPage(cur.id);
     renderDash().catch(function(){});
     var fin=document.getElementById('finance');if(fin&&fin.classList.contains('active'))openCenter();
     var arr=document.getElementById('duesArrears');if(arr&&arr.classList.contains('active'))openArrears();
@@ -492,6 +597,7 @@
       var ar=document.getElementById('duesArrears');if(ar&&ar.classList.contains('active')&&A.step===1&&!A.busy)loadArrears().then(renderArrears);
     },90000);
     setInterval(function(){var ar=document.getElementById('duesArrears');if(!document.hidden&&ar&&ar.classList.contains('active'))watchPayment()},12000);
+    setInterval(function(){var ar=document.getElementById('duesArrears');if(ar&&ar.classList.contains('active'))tickTimer()},1000);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
