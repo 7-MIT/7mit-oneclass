@@ -17,7 +17,7 @@ css += '[data-theme="%s"]{color-scheme:dark;%s}\n' % (dark, block(dark))
 css += ':root{%s--font-display:%s;--font-sans:%s;}\n' % (
     ''.join('--%s:%s;' % (c['name'], c['value']) for f in ('spacing', 'radius') for c in t[f]['tokens']),
     t['type']['families']['display'], t['type']['families']['sans'])
-bundle = open('design/bundle.css').read()
+bundle = open('design/bundle.css').read() + '\n' + open('design/compat.css').read()
 imp = re.match(r'@import url\([^)]*\);\s*', bundle)
 css = (imp.group(0) if imp else '') + css + bundle[imp.end():] if imp else css + bundle
 open('public/assets/design.7mit.css', 'w').write(css)
@@ -32,5 +32,6 @@ scoped += '.k7ds{color-scheme:light;%s%s--font-display:%s;--font-sans:%s;font-fa
 scoped += 'html[data-theme-resolved="dark"] .k7ds,html[data-theme="dark"] .k7ds{color-scheme:dark;%s}\n' % block(dark)
 body = bundle[imp.end():] if imp else bundle
 body = re.sub(r'(?m)^body\s*\{[^}]*\}\s*', '', body)
+body = re.sub(r'\[data-theme="dark"\] (\.m7-[^{,]+)', r'html[data-theme-resolved="dark"] .k7ds \1,html[data-theme="dark"] .k7ds \1', body)
 open('public/assets/design.7mit.scoped.css', 'w').write(scoped + body)
 print('design.7mit.scoped.css', len(scoped + body))

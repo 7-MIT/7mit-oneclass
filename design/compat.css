@@ -1,0 +1,25 @@
+/* Kompatibilitas: kelas design.7mit lama yang masih dipakai halaman lama (shell, trustlayer, callback). */
+.m7-btn-secondary {background: var(--surface-raised); color: var(--ink); border-color: var(--line-strong);}
+.m7-btn-secondary:hover {border-color: var(--maroon); color: var(--maroon-soft-ink); background: var(--maroon-soft);}
+.m7-card-head {display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4);}
+.m7-card-sub {margin: 2px 0 0; font-size: 14px; line-height: 20px; color: var(--ink-muted);}
+.m7-help-error {color: var(--danger-ink); font-weight: 600;}
+.m7-badge-info {background: var(--info-soft); color: var(--info-ink);}
+.m7-badge-brand {background: var(--maroon-soft); color: var(--maroon-soft-ink);}
+.m7-alert-info {background: var(--info-soft); color: var(--info-ink); border-color: color-mix(in srgb, var(--info-ink) 25%, transparent);}
+.m7-stat {display: flex; flex-direction: column; gap: 2px; padding: var(--space-4) var(--space-5); background: var(--surface-raised); border: 1px solid var(--line);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-card); min-width: 150px;}
+.m7-stat-label {font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-muted);}
+.m7-stat-figure {font: 700 28px/32px var(--font-sans, "Inter", system-ui, sans-serif); font-variant-numeric: tabular-nums; color: var(--ink);}
+.m7-stat-note {font-size: 12px; line-height: 16px; color: var(--ink-muted);}
+.m7-stat-brand {background: var(--maroon); border-color: transparent;}
+.m7-stat-brand .m7-stat-label, .m7-stat-brand .m7-stat-note, .m7-stat-brand .m7-stat-figure {color: var(--on-maroon);}
+.m7-bar-warning > i {background: var(--warning-ink);}
+.m7-bar-brand > i {background: var(--maroon);}
+.m7-li {display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised);}
+.m7-li-no {flex: none; width: 24px; text-align: center; font-size: 12px; font-weight: 700; color: var(--ink-muted);}
+.m7-li-main {flex: 1; min-width: 0;}
+.m7-li-main b {display: block; font-size: 14px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+.m7-li-main small {display: block; font-size: 12px; line-height: 16px; color: var(--ink-muted);}
+.m7-li-side {flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums;}
+.m7-li .m7-bar {margin-top: 6px;}
