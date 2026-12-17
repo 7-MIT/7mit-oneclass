@@ -70,6 +70,7 @@ def patch(html, mode):
     # 5. TrustLayer: konfigurasi, sesi bersama, dan klien pemeriksa
     html = sub1(r'</head>', '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,600;0,700;1,600;1,700&display=swap">\n</head>', html, 'head end')
     tail = ('<link rel="stylesheet" href="/assets/oneclass-theme.css">\n<link rel="stylesheet" href="/assets/oneclass-motion.css">\n<script src="/assets/oneclass-motion.js"></script>\n<script src="/assets/config.js"></script>\n<script src="/assets/oneclass-session.js"></script>\n'
+            '<link rel="stylesheet" href="/assets/design.7mit.scoped.css">\n<script src="/assets/oneclass-s2.js" defer></script>\n'
             '<script src="/trustlayer/client.js" defer></script>\n')
     i = html.rindex('</body>')
     return html[:i] + tail + html[i:]
@@ -96,6 +97,7 @@ def main():
         shutil.copyfile('src/pages/' + src_page, dst)
     shutil.copyfile('src/theme/oneclass-theme.css', 'public/assets/oneclass-theme.css')
     shutil.copyfile('src/theme/oneclass-motion.css', 'public/assets/oneclass-motion.css')
+    shutil.copyfile('src/theme/oneclass-s2.js', 'public/assets/oneclass-s2.js')
     os.system('python3 tools/design_css.py')
 
 if __name__ == '__main__':

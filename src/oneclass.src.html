@@ -12501,6 +12501,9 @@ html[data-theme-resolved="dark"] .quiz-choice-note-v141{
       <button class="active" data-page="dashboard"><span class="nav-icon"><i data-lucide="layout-dashboard"></i></span>Dashboard Guru</button>
 @@oc[/]
       <button data-page="finance"><span class="nav-icon"><i data-lucide="wallet-cards"></i></span>Keuangan Kelas</button>
+@@oc[guru,pengurus]
+      <button data-page="duesCenter"><span class="nav-icon"><i data-lucide="hand-coins"></i></span>Pusat Iuran</button>
+@@oc[/]
       <button data-page="classMap"><span class="nav-icon"><i data-lucide="map"></i></span>Denah Kelas</button>
 @@oc[student]
 @@oc[guru,pengurus]
@@ -12801,6 +12804,8 @@ html[data-theme-resolved="dark"] .quiz-choice-note-v141{
             <div class="lesson-countdown-meta" id="nextBreakMeta">—</div>
           </article></div>
       </section>
+
+      <div class="k7ds" id="s2DashSlot" aria-live="polite"></div>
 
       <div class="stats">
         <article class="stat"><div class="stat-label">Pengumuman aktif</div><div class="stat-value" id="statAnnouncements">0</div><div class="stat-sub">Informasi untuk kelas</div></article>
@@ -13268,6 +13273,9 @@ html[data-theme-resolved="dark"] .quiz-choice-note-v141{
       </section>
     </section>
 
+@@oc[guru,pengurus]
+    <section class="page" id="duesCenter"><div class="k7ds" id="s2DuesRoot"></div></section>
+@@oc[/]
     <section class="page" id="finance">
 @@oc[student]
       <header class="topbar"><div class="title"><h2>Keuangan Kelas</h2><p>Lihat pemasukan, pengeluaran, dan saldo kas kelas.</p></div><div class="actions"><div class="dues-launch-wrap"><button class="dues-launch-btn" type="button" data-dues-launch aria-label="Bayar Iuran"><i data-lucide="hand-coins"></i> Bayar Iuran <i data-lucide="chevron-down"></i></button><div class="dues-menu"><button type="button" data-dues-open="pay"><i data-lucide="wallet-cards"></i><span>Bayar Iuran<small>Rp10.000 per siswa setiap 2 minggu · Cash / <span class="qris-inline qris-inline-sm"><i data-lucide="qr-code"></i><span>QRIS</span></span></small></span></button><button type="button" data-dues-open="pos" data-dues-pos-option hidden><i data-lucide="scan-line"></i><span>POS Bayar Iuran<small>Redeem kode atau scan QR Redeem</small></span></button><button type="button" data-tx-open="mine"><i data-lucide="receipt-text"></i><span>Pusat Transaksi<small>Riwayat, receipt, AI, dan audit trail</small></span></button></div></div></div>
@@ -16832,6 +16840,7 @@ window.supabase={createClient:(u,k)=>new S(u,k)};
     if(id==="files")setTimeout(()=>filesLoad(filesData.folderId,{silent:filesData.loaded}),0);
     if(id==="email")setTimeout(()=>emailInit({silent:false}),0);
     if(id==="telkom")setTimeout(()=>telkomInit(),0);
+    if(id==="duesCenter")setTimeout(()=>window.K7S2?.openCenter?.(),0);
   }
   $("#nav").addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(b)showPage(b.dataset.page)});
   document.addEventListener("click",e=>{const go=e.target.closest("[data-go]");if(go)showPage(go.dataset.go)});
@@ -30786,7 +30795,7 @@ setInterval(()=>{if(!document.hidden&&!$('#somModal')?.classList.contains('open'
     return nav?.dataset?.page||'dashboard';
   }
   function pageLabel(id){
-    const map={dashboard:'Ringkasan',finance:'Keuangan',learningSchool:'Belajar',files:'Files',notes:'Catatan',news:'Berita Kelas',announcements:'Pengumuman & Kalender',tasks:'Tugas & Piket',settings:'Pengaturan',documents:'Dokumen & Voting',officers:'Struktur Organisasi',classMap:'Denah Kelas',classGoalsPage:'Target Kelas',appreciationsPage:'Papan Apresiasi',lostFoundPage:'Lost & Found'};
+    const map={dashboard:'Ringkasan',finance:'Keuangan',learningSchool:'Belajar',files:'Files',notes:'Catatan',news:'Berita Kelas',announcements:'Pengumuman & Kalender',tasks:'Tugas & Piket',settings:'Pengaturan',documents:'Dokumen & Voting',officers:'Struktur Organisasi',classMap:'Denah Kelas',classGoalsPage:'Target Kelas',appreciationsPage:'Papan Apresiasi',lostFoundPage:'Lost & Found',duesCenter:'Pusat Iuran'};
     return map[id]||String(id||'Dashboard').replace(/([a-z])([A-Z])/g,'$1 $2');
   }
   function fillContext(){
