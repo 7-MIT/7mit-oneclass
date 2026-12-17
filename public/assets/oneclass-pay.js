@@ -86,17 +86,49 @@
           '</div></fieldset></div>',
         foot:'<button type="button" class="m7-btn m7-btn-ghost" data-kp-back>Kembali</button><button type="button" class="m7-btn m7-btn-primary" data-kp-create'+(P.busy?' disabled':'')+'>'+(P.busy?'<span class="m7-spinner" aria-hidden="true"></span>Memproses…':P.method==='cash'?'Buat kode cash':'Lanjut ke QRIS')+'</button>'});
     }
+    // Batas 30 menit untuk menyelesaikan pembayaran iuran periode berjalan (server membatalkan otomatis setelah lewat).
+    var PLIMIT=30*60e3;
+    function pDeadline(){
+      var r=P.result||{},p=r.payment||{};
+      if(P.step!==3||r.final||r.submitted||p.status==='pending_review'||!p.expires_at)return 0;
+      var t=Date.parse(p.expires_at);
+      // Pembayaran lama (batas 24 jam, sebelum aturan 30 menit) tidak diberi countdown.
+      if(!isFinite(t)||t-Date.now()>PLIMIT+60e3)return 0;
+      return t;
+    }
+    function mmss(ms){var s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+    function pTimerHtml(){
+      var t=pDeadline();if(!t)return '';
+      var left=t-Date.now(),pct=Math.max(0,Math.min(100,Math.round(left/PLIMIT*100)));
+      return '<div class="s2-timer'+(left<=300e3?' is-low':'')+'" id="kpTimer" role="timer" aria-label="Sisa waktu pembayaran">'+
+        '<div class="m7-progress"><div class="m7-progress-top"><span><i data-lucide="timer" aria-hidden="true"></i> Selesaikan pembayaran dalam</span><span class="s2-timer-val" id="kpTimerVal">'+mmss(left)+'</span></div>'+
+        '<div class="m7-bar" aria-hidden="true"><i id="kpTimerBar" style="width:'+pct+'%"></i></div></div>'+
+        '<small class="s2-timer-note">Lewat 30 menit, pembayaran ini dibatalkan otomatis dan kamu perlu membuat ulang.</small></div>';
+    }
+    function pTick(){
+      if(!isActive('duesPay'))return;
+      var t=pDeadline();if(!t)return;
+      var left=t-Date.now(),v=document.getElementById('kpTimerVal'),b=document.getElementById('kpTimerBar'),w=document.getElementById('kpTimer');
+      if(left<=0){var lab='P'+(pCtx().cy.cycle_no||'');P.result=Object.assign({},P.result,{final:'expired'});renderPay();toast('Waktu pembayaran '+lab+' habis. Pembayaran dibatalkan.',false);setTimeout(function(){loadPay().then(function(){if(P.step===1)renderPay()})},65000);return}
+      if(v)v.textContent=mmss(left);
+      if(b)b.style.width=Math.max(0,Math.min(100,Math.round(left/PLIMIT*100)))+'%';
+      if(w&&left<=300e3)w.classList.add('is-low');
+    }
+    setInterval(pTick,1000);
     function pStep3(){
       var x=pCtx(),r=P.result||{},p=r.payment||{},lab='P'+(x.cy.cycle_no||'');
       if(r.final==='approved')return card({eyebrow:'Pembayaran selesai',title:'Pembayaran dikonfirmasi',sub:lab+' · '+money(p.amount),
         body:alertBox('success',x.remaining>0?'Cicilan diterima. Sisa '+lab+' '+money(x.remaining)+'.':lab+' sudah lunas.','Sudah masuk Catatan Keuangan Kelas. Terima kasih!'),
         foot:'<button type="button" class="m7-btn" data-go="txCenter">Lihat bukti transaksi</button><button type="button" class="m7-btn m7-btn-primary" data-kp-done>Selesai</button>'});
+      if(r.final==='expired')return card({eyebrow:'Waktu habis',title:'Pembayaran kedaluwarsa',sub:lab+' · '+money(p.amount),
+        body:alertBox('warning','Pembayaran tidak diselesaikan dalam 30 menit.',(p.method==='cash'?'Kode '+esc(p.cash_code||'')+' sudah tidak berlaku.':'Jangan transfer ke QRIS untuk pembayaran ini lagi.')+' Buat pembayaran baru untuk melunasi '+lab+'.'),
+        foot:'<span class="m7-card-meta">Dibatalkan otomatis oleh sistem</span><button type="button" class="m7-btn m7-btn-primary" data-kp-done>Buat pembayaran baru</button>'});
       if(r.final==='rejected'||r.final==='cancelled')return card({eyebrow:'Pembayaran tidak diterima',title:r.final==='rejected'?'Pembayaran ditolak':'Pembayaran dibatalkan',sub:lab+' · '+money(p.amount),
         body:alertBox('danger',r.final==='rejected'?'Petugas tidak mengonfirmasi pembayaran ini.':'Pembayaran ini sudah tidak berlaku.','Cek nominal atau buktinya, lalu bayar ulang. Tanyakan ke bendahara kalau ragu.'),
         foot:'<span class="m7-card-meta">Tagihan '+lab+' masih terbuka</span><button type="button" class="m7-btn m7-btn-primary" data-kp-done>Bayar ulang</button>'});
       if(p.method==='cash'){
         return card({eyebrow:'Kode pembayaran cash',title:'Tunjukkan kode ini',sub:lab+' · '+money(p.amount)+(p.transaction_ref?' · '+p.transaction_ref:''),
-          body:'<div class="s2-section"><div class="kp-codebox">'+(r.redeem_qr_data_url?'<img class="kp-qr" src="'+esc(r.redeem_qr_data_url)+'" alt="QR redeem untuk kode '+esc(p.cash_code||'')+'" width="160" height="160">':'')+
+          body:'<div class="s2-section">'+pTimerHtml()+'<div class="kp-codebox">'+(r.redeem_qr_data_url?'<img class="kp-qr" src="'+esc(r.redeem_qr_data_url)+'" alt="QR redeem untuk kode '+esc(p.cash_code||'')+'" width="160" height="160">':'')+
             '<div><div class="s2-code" id="kpCashCode">'+esc(p.cash_code||'—')+'</div><p class="m7-card-meta" style="margin:6px 0 0">Petugas bisa scan QR ini atau mengetik kodenya di POS Iuran.</p></div></div>'+
             alertBox('warning','Menunggu uang tunai diterima.','Serahkan '+money(p.amount)+' ke bendahara, guru, atau presiden kelas.')+
             '<div class="s2-loading" role="status"><span class="m7-spinner" aria-hidden="true"></span>Halaman ini berubah otomatis setelah kode diredeem.</div></div>',
@@ -109,7 +141,7 @@
       }
       var f=P.file;
       return card({eyebrow:'QRIS kelas',title:'Scan & unggah bukti',sub:lab+' · bayar tepat '+money(p.amount),
-        body:'<div class="s2-section">'+(P.msg?alertBox('danger',P.msg,''):'')+
+        body:'<div class="s2-section">'+pTimerHtml()+(P.msg?alertBox('danger',P.msg,''):'')+
           '<img class="s2-qris" src="'+esc(r.qris_url||U.QRIS)+'" alt="QRIS kelas 7 MIT" loading="lazy" decoding="async">'+
           alertBox('','Bayar tepat '+money(p.amount)+'.','Setelah berhasil, unggah screenshot bukti transfer di bawah.')+
           '<label class="m7-drop s2-drop">'+U.uploadIco+'<strong>Pilih bukti transfer</strong><span>JPG, PNG, WEBP, atau PDF · maks 8 MB</span><input type="file" id="kpProofFile" accept="image/jpeg,image/png,image/webp,application/pdf"></label>'+
@@ -143,7 +175,7 @@
         if(!cur)return;
         if(cur.status==='approved'){P.result=Object.assign({},r,{final:'approved'});toast('Pembayaran '+money(p.amount)+' dikonfirmasi.',true)}
         else if(cur.status==='rejected'){P.result=Object.assign({},r,{final:'rejected'});toast('Pembayaran tidak diterima.',false)}
-        else if(cur.status==='cancelled'||cur.status==='expired'){P.result=Object.assign({},r,{final:'cancelled'})}
+        else if(cur.status==='cancelled'||cur.status==='expired'){var dl=p.expires_at?Date.parse(p.expires_at):0;P.result=Object.assign({},r,{final:(cur.status==='expired'||(dl&&dl<=Date.now()+5e3))?'expired':'cancelled'})}
         else if(cur.status==='pending_review'&&!r.submitted){P.result=Object.assign({},r,{submitted:true})}
         else return;
         renderPay();if(window.K7S2&&window.K7S2.renderDash)window.K7S2.renderDash().catch(function(){});
