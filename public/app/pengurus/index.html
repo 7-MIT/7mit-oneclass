@@ -26347,6 +26347,7 @@ function telkomCreatePeer(remoteKey){
    else if(ob?.status==='pending'){text='Diproses';cls='pending'}
    else if(ob?.status==='partial'){text='Cicilan · sisa '+fmt(duesRemaining().remaining);cls='pending'}
    else if(ob?.status==='overdue'){text='Terlambat';cls=''}
+   else if(ob?.status==='waived'){text='Libur Semester · bayar sukarela boleh';cls='paid'}
    if(currentStatus){currentStatus.textContent=text;currentStatus.className=`dues-cycle-status ${cls}`.trim()}
    const hasOpenCash=(d?.payments||[]).some(p=>p.method==='cash'&&p.status==='awaiting_redeem');
    const block=!d?.can_pay||['paid','pending'].includes(ob?.status);
