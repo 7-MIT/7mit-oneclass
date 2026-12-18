@@ -64,14 +64,19 @@ html.oc-reduce .oc-orb,html.oc-reduce #heroTitle .ch{animation:none}
 .oc-pw .m7-input{transition:border-color .25s ease,box-shadow .25s ease}
 .oc-pw .m7-input.oc-ok{border-color:var(--success)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--success) 22%,transparent)}
 .oc-pwfx{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:12px}
-.oc-merge{position:absolute;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:99px;background:var(--ink);transition:left .34s cubic-bezier(.55,0,.75,.2),width .2s ease,margin .2s ease,opacity .2s ease}
-.oc-okdot{position:absolute;top:50%;left:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:var(--success);color:var(--surface-raised);display:grid;place-items:center;transform:scale(.25);animation:oc-okpop .5s cubic-bezier(.3,1.6,.5,1) forwards}
-.oc-okdot svg{--len:24;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;animation:oc-draw .32s .28s ease-out forwards}
-@keyframes oc-okpop{to{transform:scale(1)}}
+.oc-merge{position:absolute;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:99px;background:var(--ink);transition:left .32s cubic-bezier(.6,0,.4,1),width .18s cubic-bezier(.4,0,.2,1),margin .18s cubic-bezier(.4,0,.2,1)}
+.oc-okdot{position:absolute;top:50%;left:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:var(--success);color:var(--surface-raised);display:grid;place-items:center;transform:scale(.29);animation:oc-okpop .46s cubic-bezier(.34,1.45,.55,1) forwards}
+.oc-okdot svg{--len:24;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;animation:oc-draw .3s .3s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes oc-okpop{0%{transform:scale(.29);background:var(--ink)}55%{background:var(--success)}100%{transform:scale(1);background:var(--success)}}
 .oc-fall{position:fixed;left:0;top:0;border-radius:50%;background:var(--ink);pointer-events:none;z-index:50;will-change:transform}
 .m7-btn.oc-done,.m7-btn.oc-done:disabled{opacity:1;filter:none;cursor:default}
-.oc-lab{display:inline-flex;align-items:center;gap:8px;animation:oc-labin .32s cubic-bezier(.2,.8,.2,1)}
-@keyframes oc-labin{from{opacity:0;transform:translateY(60%)}to{opacity:1;transform:none}}
+#go{position:relative;overflow:hidden;justify-content:center}
+.oc-pw .m7-input[type=password]{font-size:19px;letter-spacing:2px}
+#pwErr{display:block;min-height:1.45em;margin-top:2px}
+.oc-lab{display:inline-flex;align-items:center;gap:8px;animation:oc-labin .3s .08s cubic-bezier(.2,.8,.2,1) both}
+.oc-lab.oc-out{position:absolute;left:50%;top:50%;animation:oc-labout .2s cubic-bezier(.4,0,1,1) forwards}
+@keyframes oc-labout{from{opacity:1;transform:translate(-50%,-50%)}60%{opacity:0}to{opacity:0;transform:translate(-50%,-230%)}}
+@keyframes oc-labin{from{opacity:0;transform:translateY(120%)}to{opacity:1;transform:none}}
 .oc-lab .oc-spin{animation:oc-spin .8s linear infinite}
 .oc-lab svg{width:18px;height:18px}
 .oc-leave .oc-card{transition:opacity .55s ease,filter .55s ease,transform .55s ease;opacity:0;filter:blur(10px);transform:scale(.97)}
@@ -103,8 +108,8 @@ html.oc-reduce .oc-okdot,html.oc-reduce .oc-okdot svg,html.oc-reduce .oc-lab{ani
         <div class="m7-alert m7-alert-danger" id="err" role="alert" hidden><i data-lucide="circle-alert"></i><div><b id="errT">Gagal masuk</b><span id="errM"></span></div></div>
         <form id="form" class="oc-stack oc-reveal" novalidate>
           <div class="m7-field"><label class="m7-label" for="u">Username</label><input class="m7-input" id="u" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="contoh atau contoh@7mit" required><span class="m7-help">Boleh dengan atau tanpa @7mit.</span></div>
-          <div class="m7-field"><label class="m7-label" for="p">Password</label><div class="oc-pw"><input class="m7-input" id="p" name="password" type="password" autocomplete="current-password" required aria-describedby="pwErr"><span class="oc-pwfx" id="pwfx" aria-hidden="true"></span><button type="button" class="m7-btn m7-btn-ghost m7-btn-sm" id="showPw" aria-pressed="false"><i data-lucide="eye"></i><span>Tampilkan</span></button></div><a class="oc-forgot" href="https://akun.7mit.org/forgot-pwd" target="_blank" rel="noopener noreferrer"><i data-lucide="key-round"></i>Lupa password?</a><span class="m7-help" id="pwErr" role="alert" hidden></span></div>
-          <button class="m7-btn m7-btn-primary m7-btn-lg" id="go" type="submit"><i data-lucide="log-in"></i><span id="goT">Masuk</span></button>
+          <div class="m7-field"><label class="m7-label" for="p">Password</label><div class="oc-pw"><input class="m7-input" id="p" name="password" type="password" autocomplete="current-password" required aria-describedby="pwErr"><span class="oc-pwfx" id="pwfx" aria-hidden="true"></span><button type="button" class="m7-btn m7-btn-ghost m7-btn-sm" id="showPw" aria-pressed="false"><i data-lucide="eye"></i><span>Tampilkan</span></button></div><a class="oc-forgot" href="https://akun.7mit.org/forgot-pwd" target="_blank" rel="noopener noreferrer"><i data-lucide="key-round"></i>Lupa password?</a><span class="m7-help" id="pwErr" role="alert"></span></div>
+          <button class="m7-btn m7-btn-primary m7-btn-lg" id="go" type="submit"><span class="oc-lab" style="animation:none"><i data-lucide="log-in"></i><span id="goT">Masuk</span></span></button>
         </form>
         <div class="oc-sep oc-reveal">atau</div>
         <button class="m7-btn m7-btn-secondary oc-shine oc-reveal" id="google" type="button">
@@ -183,9 +188,11 @@ async function enter(token,profile,opts){
 }
 // ---- label tombol berganti (teks lama naik, teks baru masuk dari bawah)
 var SVG={login:'<path d="m10 17 5-5-5-5"/><path d="M15 12H3"/><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>',spin:'<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',check:'<path d="M20 6 9 17l-5-5"/>'};
-function setGo(text,ic){var b=$('go');b.innerHTML='<span class="oc-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"'+(ic==='spin'?' class="oc-spin"':'')+'>'+SVG[ic]+'</svg><span id="goT"></span></span>';$('goT').textContent=text}
+function setGo(text,ic){var b=$('go');
+  [].slice.call(b.children).forEach(function(c){if(c.classList.contains('oc-out'))c.remove();else if(!reduced()){c.removeAttribute('id');var t=c.querySelector('#goT');if(t)t.removeAttribute('id');c.classList.add('oc-lab','oc-out');c.setAttribute('aria-hidden','true');c.style.animation='';setTimeout(function(){c.remove()},280)}else c.remove()});
+  b.insertAdjacentHTML('beforeend','<span class="oc-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"'+(ic==='spin'?' class="oc-spin"':'')+'>'+SVG[ic]+'</svg><span id="goT"></span></span>');$('goT').textContent=text}
 function reduced(){return !!(window.OneClassMotion&&window.OneClassMotion.reduced())||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)}
-function pwError(msg){var f=$('p').closest('.m7-field'),h=$('pwErr');if(msg){h.textContent=msg;h.hidden=false;f.classList.add('is-error')}else{h.hidden=true;f.classList.remove('is-error')}}
+function pwError(msg){var f=$('p').closest('.m7-field'),h=$('pwErr');h.textContent=msg||'';f.classList.toggle('is-error',!!msg)}
 // Posisi tiap titik password (sama dengan yang digambar browser) relatif ke kolom.
 function dotSpots(){
   var inp=$('p'),v=inp.value,cs=getComputedStyle(inp),r=inp.getBoundingClientRect();
@@ -194,30 +201,41 @@ function dotSpots(){
   var ls=parseFloat(cs.letterSpacing)||0,pl=parseFloat(cs.paddingLeft)+parseFloat(cs.borderLeftWidth),pr=parseFloat(cs.paddingRight),masked=inp.type==='password';
   var out=[],x=pl-(inp.scrollLeft||0),fs=parseFloat(cs.fontSize)||15;
   for(var i=0;i<v.length;i++){var ch=masked?'\u2022':v[i],w=c.measureText(ch).width+ls;if(x+w/2>pl-2&&x+w/2<r.width-pr)out.push({x:x+w/2,y:r.height/2});x+=w}
-  return{list:out,rect:r,size:Math.max(5,Math.round(fs*.42))};
+  return{list:out,rect:r,size:Math.max(5,Math.round(fs*.38))};
 }
-// Password salah: titik-titik jatuh dari kolom, memantul di atas tombol Masuk, lalu menggelinding keluar.
+// Password salah: titik terlepas satu per satu dari kanan, jatuh berbaris rapi di atas tombol Masuk,
+// lalu seluruh barisan meluncur ke kanan dan jatuh di ujung tombol.
 function dropDots(){
   var sp=dotSpots(),inp=$('p');inp.value='';
   if(reduced()||!sp.list.length)return;
-  var floor=$('go').getBoundingClientRect(),G=2600,n=sp.list.length,dots=[];
+  var fl=$('go').getBoundingClientRect(),G=2300,n=sp.list.length,dots=[],sz=sp.size;
   sp.list.forEach(function(p,i){
-    var d=document.createElement('span');d.className='oc-fall';d.style.width=d.style.height=sp.size+'px';document.body.appendChild(d);
-    dots.push({el:d,x:sp.rect.left+p.x-sp.size/2,y:sp.rect.top+p.y-sp.size/2,vx:90+Math.random()*90,vy:-(40+Math.random()*120),t:(n-1-i)*38,on:false,life:0});
+    var d=document.createElement('span');d.className='oc-fall';d.style.width=d.style.height=sz+'px';document.body.appendChild(d);
+    var o={el:d,x:sp.rect.left+p.x-sz/2,y:sp.rect.top+p.y-sz/2,vx:40+i*36,vy:0,wait:(n-1-i)*55,st:'hold',a:1};
+    d.style.transform='translate3d('+o.x+'px,'+o.y+'px,0)';dots.push(o);
   });
-  var last=performance.now();
+  var floorY=fl.top-sz,edge=fl.right-sz*.5,slide=0,slideAt=null,last=performance.now(),t0=last;
+  function put(d){d.el.style.transform='translate3d('+d.x.toFixed(2)+'px,'+d.y.toFixed(2)+'px,0)';d.el.style.opacity=d.a<1?d.a.toFixed(3):''}
   (function tick(now){
-    var dt=Math.min(.033,(now-last)/1000),alive=0;last=now;
+    var dt=Math.min(.032,(now-last)/1000),el=now-t0,alive=0;last=now;
+    // Barisan mulai meluncur sesaat setelah titik pertama mendarat, makin lama makin cepat.
+    if(slideAt===null&&dots.some(function(d){return d.st==='rest'}))slideAt=now+220;
+    if(slideAt!==null&&now>=slideAt)slide=Math.min(420,(slide||40)+560*dt);
     dots.forEach(function(d){
-      if(d.done)return;alive++;
-      d.t-=dt*1000;if(d.t>0){d.el.style.transform='translate('+d.x+'px,'+d.y+'px)';return}
-      d.life+=dt;d.vy+=G*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;
-      var bottom=d.y+sp.size;
-      if(d.vy>0&&bottom>=floor.top&&bottom-d.vy*dt<=floor.top+2&&d.x+sp.size/2>floor.left&&d.x+sp.size/2<floor.right){d.y=floor.top-sp.size;d.vy=Math.abs(d.vy)>140?-d.vy*.34:0;d.vx=Math.max(d.vx*.985,150)}
-      if(d.y>innerHeight+40||d.x>innerWidth+40||d.life>2.6){d.done=true;d.el.remove();return}
-      d.el.style.transform='translate('+d.x+'px,'+d.y+'px)';d.el.style.opacity=d.life>2.1?String(Math.max(0,(2.6-d.life)/.5)):'';
+      if(d.st==='gone')return;alive++;
+      if(d.st==='hold'){if(el>=d.wait)d.st='fall';else return}
+      if(d.st==='fall'){
+        d.vy+=G*dt;d.x+=(d.vx+slide)*dt;d.y+=d.vy*dt;
+        if(d.y>=floorY&&d.x+sz/2<fl.right){d.y=floorY;if(d.vy>420){d.vy=-d.vy*.18}else{d.vy=0;d.st='rest'}}
+      }else if(d.st==='rest'){
+        d.x+=slide*dt;if(d.x+sz/2>edge){d.st='off';d.vx=slide*.55;d.vy=0}
+      }else if(d.st==='off'){
+        d.vy+=G*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;if(d.y>floorY+70)d.a=Math.max(0,d.a-dt*5);
+        if(d.a<=0||d.y>innerHeight+20){d.st='gone';d.el.remove();return}
+      }
+      put(d);
     });
-    if(alive)requestAnimationFrame(tick);
+    if(alive&&el<5000)requestAnimationFrame(tick);else dots.forEach(function(d){d.el.remove()});
   })(last);
 }
 // Password benar: titik menyatu ke tengah, berubah jadi lingkaran hijau dengan centang.
@@ -234,12 +252,12 @@ function mergeDots(){
 }
 function resetPwFx(){var fx=$('pwfx');if(fx)fx.innerHTML='';$('p').classList.remove('oc-ok')}
 async function login(accountKey){
-  hideErr();pwError('');resetPwFx();var b=$('go');b.disabled=true;setGo('Memeriksa…','spin');
+  hideErr();pwError('');resetPwFx();var b=$('go');b.disabled=true;b.classList.add('oc-done');setGo('Memeriksa…','spin');
   var ok=false;
   try{
     var r=await S.akun({action:'login',username:pendingCreds.u,password:pendingCreds.p,account_key:accountKey||''});
     if(r.status===409&&r.data.selection_required){showRoles(r.data.accounts||[]);return}
-    if(r.status===401){view('viewLogin');dropDots();pwError(r.data.error||'Username atau password tidak sesuai. Coba lagi.');setTimeout(function(){$('p').focus()},60);return}
+    if(r.status===401){view('viewLogin');pwError(r.data.error||'Username atau password tidak sesuai. Coba lagi.');void $('go').offsetHeight;dropDots();setTimeout(function(){$('p').focus()},60);return}
     if(!r.ok)throw new Error(r.data.error||'Username atau password tidak sesuai.');
     pendingCreds=null;ok=true;
     if(document.getElementById('viewLogin').hidden){$('p').value='';await enter(r.data.token,r.data.profile);return}
@@ -264,7 +282,7 @@ $('form').addEventListener('submit',function(e){
   if(!u||!p){showErr('Lengkapi isian','Masukkan username dan password akun.7mit.');return}
   pendingCreds={u:u,p:p};login('');
 });
-$('p').addEventListener('input',function(){if(!$('pwErr').hidden)pwError('')});
+$('p').addEventListener('input',function(){if($('pwErr').textContent)pwError('')});
 $('rolesBack').addEventListener('click',function(){pendingCreds=null;view('viewLogin')});
 $('stepsBack').addEventListener('click',function(){view('viewLogin')});
 $('showPw').addEventListener('click',function(){var p=$('p'),on=p.type==='password';p.type=on?'text':'password';this.textContent=on?'Sembunyikan':'Tampilkan';this.setAttribute('aria-pressed',String(on))});
