@@ -112,6 +112,14 @@ html.oc-intro .oc-sweep{clip-path:inset(0)}
 .oc-fadeout{transition:opacity .18s ease;opacity:0}
 .oc-stag>*{animation:oc-stagin .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k,0)*60ms + 60ms)}
 @keyframes oc-stagin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+/* Tombol peran: spinner lalu centang hijau */
+.oc-role:disabled{cursor:default}.oc-role:disabled:not(.oc-role-busy):not(.oc-role-win){opacity:.55}
+.oc-role.oc-role-busy,.oc-role.oc-role-win{border-color:var(--maroon);background:var(--maroon-soft)}
+.oc-role.oc-role-win{border-color:var(--success);background:var(--success-soft);transition:border-color .25s,background-color .25s}
+.oc-rspin{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;animation:oc-spin .8s linear infinite;display:block}
+.oc-rok{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--success);color:var(--surface-raised);animation:oc-winpop .45s cubic-bezier(.34,1.56,.55,1)}
+.oc-rok svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:18;stroke-dashoffset:18;animation:oc-tick .3s .1s forwards}
+html.oc-reduce .oc-rspin,html.oc-reduce .oc-rok,html.oc-reduce .oc-rok svg{animation:none;stroke-dashoffset:0}
 /* Sisi belakang kartu setelah berhasil masuk */
 .oc-welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:var(--space-2);box-sizing:border-box;padding:var(--space-6) 0}
 .oc-ava{position:relative;width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(140deg,var(--peach),var(--banner-1));color:#fff;font:700 34px/1 var(--font-display);border:3px solid var(--surface-raised);box-shadow:var(--shadow-soft);margin-bottom:var(--space-2)}
@@ -308,7 +316,7 @@ function welcome(profile,mode,tl,since){return new Promise(function(done){
   var card=$('card');
   if(reduced()){view('viewWelcome');setTimeout(done,700);return}
   setTimeout(function(){
-    card.style.minHeight=getComputedStyle(card).height;$('viewWelcome').style.minHeight=$('viewLogin').offsetHeight+'px';
+    card.style.minHeight=getComputedStyle(card).height;$('viewWelcome').style.minHeight=$(current()||'viewLogin').offsetHeight+'px';
     card.style.transition='transform .3s cubic-bezier(.55,0,.9,.45)';card.style.transform='perspective(1200px) rotateY(90deg)';
     setTimeout(function(){
       view('viewWelcome');card.style.transition='none';card.style.transform='perspective(1200px) rotateY(-90deg)';void card.offsetWidth;
@@ -384,18 +392,33 @@ async function login(accountKey){
   var ok=false;
   try{
     var r=await S.akun({action:'login',username:pendingCreds.u,password:pendingCreds.p,account_key:accountKey||''});
-    if(r.status===409&&r.data.selection_required){showRoles(r.data.accounts||[]);return}
+    if(r.status===409&&r.data.selection_required){
+      // Password sudah cocok di server: centang dulu, baru pilih tipe akun.
+      if(current()==='viewLogin'&&!reduced()){var t0=performance.now();goWin();mergeDots();await new Promise(function(z){setTimeout(z,Math.max(0,1250-(performance.now()-t0)))})}
+      showRoles(r.data.accounts||[]);await swapQ;resetPwFx();$('p').value='';meter();return}
     if(r.status===401){
       if(current()!=='viewLogin'){$('p').value='';meter();swapView('viewLogin',-1)}
       pwError(r.data.error||'Username atau password tidak sesuai. Coba lagi.');
       await goRestore();await swapQ;dropDots();$('p').focus();return}
     if(!r.ok)throw new Error(r.data.error||'Username atau password tidak sesuai.');
     pendingCreds=null;ok=true;
+    if(accountKey&&current()==='viewRoles'){roleState('win');await enter(r.data.token,r.data.profile,{quiet:true,since:performance.now()-500});return}
     if(document.getElementById('viewLogin').hidden){$('p').value='';meter();await enter(r.data.token,r.data.profile);return}
     goWin();mergeDots();
     await enter(r.data.token,r.data.profile,{quiet:true,since:performance.now()});
   }catch(e){ok=false;resetPwFx();showErr('Gagal masuk',String(e&&e.message||'Coba lagi.'));swapView('viewLogin',-1)}
-  finally{if(!ok)goRestore()}
+  finally{if(!ok){goRestore();roleState('')}}
+}
+// Tombol peran yang dipilih: panah -> spinner -> centang hijau; peran lain dikunci selama proses.
+var roleBtn=null;
+function roleState(st,btn){
+  if(btn)roleBtn=btn;var all=document.querySelectorAll('.oc-role');
+  [].forEach.call(all,function(b){b.disabled=st==='busy'||st==='win'});
+  if(!roleBtn)return;var ic=roleBtn.lastChild;
+  roleBtn.classList.toggle('oc-role-busy',st==='busy');roleBtn.classList.toggle('oc-role-win',st==='win');
+  if(st==='busy'){roleBtn.setAttribute('aria-busy','true');ic.innerHTML='<svg class="oc-rspin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-opacity=".28"/><path d="M21 12a9 9 0 0 0-9-9"/></svg>'}
+  else if(st==='win'){roleBtn.removeAttribute('aria-busy');ic.innerHTML='<span class="oc-rok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l3.8 3.8L18 8.5"/></svg></span>'}
+  else{roleBtn.removeAttribute('aria-busy');ic.innerHTML='<i data-lucide="arrow-right"></i>';icons();roleBtn=null}
 }
 function showRoles(accounts){
   var box=$('roles');box.innerHTML='';
@@ -404,7 +427,7 @@ function showRoles(accounts){
     var l=document.createElement('span');l.innerHTML='<span></span><small></small>';
     l.firstChild.textContent=LABEL[a.account_type]||a.account_type;l.lastChild.textContent=a.role||a.label||'';
     var go=document.createElement('span');go.setAttribute('aria-hidden','true');go.innerHTML='<i data-lucide="arrow-right"></i>';
-    btn.appendChild(l);btn.appendChild(go);btn.addEventListener('click',function(){login(a.account_key)});box.appendChild(btn)});
+    btn.appendChild(l);btn.appendChild(go);btn.addEventListener('click',function(){if(btn.disabled)return;roleState('busy',btn);login(a.account_key)});box.appendChild(btn)});
   $('rolesSub').textContent='Username "'+pendingCreds.u+'" punya '+accounts.length+' akun. Pilih peran untuk sesi ini.';
   swapView('viewRoles',1);icons();
 }
