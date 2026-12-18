@@ -6,6 +6,8 @@
   syncReduce();if(mq&&mq.addEventListener)mq.addEventListener('change',syncReduce);
   try{new MutationObserver(function(){syncReduce()}).observe(root,{attributes:true,attributeFilter:['class']})}catch(e){}
   root.classList.add('oc-js');
+  /* ---- baru masuk dari halaman login: ruang kerja muncul dari blur (sekali saja) ---- */
+  try{if(sessionStorage.getItem('oc_enter_fx')){sessionStorage.removeItem('oc_enter_fx');if(!reduced()){root.classList.add('oc-enter');setTimeout(function(){root.classList.remove('oc-enter')},1100)}}}catch(e){}
   var fine=window.matchMedia&&window.matchMedia('(hover:hover) and (pointer:fine)').matches;
 
   /* ---- muncul bertahap (hanya elemen halaman baru) ---- */

@@ -60,6 +60,23 @@ body{background:var(--surface);color:var(--ink)}
 .oc-prog i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--maroon),var(--banner-1,#a01d2d));transition:width .6s var(--oc-ease)}
 html.oc-reduce .oc-orb,html.oc-reduce #heroTitle .ch{animation:none}
 @media (prefers-reduced-motion:reduce){.oc-orb,#heroTitle .ch{animation:none!important}}
+/* Animasi login: titik password jatuh saat salah, menyatu jadi centang saat benar */
+.oc-pw .m7-input{transition:border-color .25s ease,box-shadow .25s ease}
+.oc-pw .m7-input.oc-ok{border-color:var(--success)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--success) 22%,transparent)}
+.oc-pwfx{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:12px}
+.oc-merge{position:absolute;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:99px;background:var(--ink);transition:left .34s cubic-bezier(.55,0,.75,.2),width .2s ease,margin .2s ease,opacity .2s ease}
+.oc-okdot{position:absolute;top:50%;left:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:var(--success);color:var(--surface-raised);display:grid;place-items:center;transform:scale(.25);animation:oc-okpop .5s cubic-bezier(.3,1.6,.5,1) forwards}
+.oc-okdot svg{--len:24;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;animation:oc-draw .32s .28s ease-out forwards}
+@keyframes oc-okpop{to{transform:scale(1)}}
+.oc-fall{position:fixed;left:0;top:0;border-radius:50%;background:var(--ink);pointer-events:none;z-index:50;will-change:transform}
+.m7-btn.oc-done,.m7-btn.oc-done:disabled{opacity:1;filter:none;cursor:default}
+.oc-lab{display:inline-flex;align-items:center;gap:8px;animation:oc-labin .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes oc-labin{from{opacity:0;transform:translateY(60%)}to{opacity:1;transform:none}}
+.oc-lab .oc-spin{animation:oc-spin .8s linear infinite}
+.oc-lab svg{width:18px;height:18px}
+.oc-leave .oc-card{transition:opacity .55s ease,filter .55s ease,transform .55s ease;opacity:0;filter:blur(10px);transform:scale(.97)}
+.oc-leave{transition:opacity .6s .15s ease;opacity:0}
+html.oc-reduce .oc-okdot,html.oc-reduce .oc-okdot svg,html.oc-reduce .oc-lab{animation:none;transform:none;stroke-dashoffset:0}
 [hidden]{display:none!important}
 @media(max-width:880px){.oc{grid-template-columns:1fr}.oc-hero{padding:var(--space-8) var(--space-6);min-height:auto}.oc-hero h1{font-size:40px}.oc-watermark{font-size:300px}}
 @media (prefers-reduced-motion:reduce){.oc-steps li.run .oc-dot svg{animation:none}}
@@ -86,7 +103,7 @@ html.oc-reduce .oc-orb,html.oc-reduce #heroTitle .ch{animation:none}
         <div class="m7-alert m7-alert-danger" id="err" role="alert" hidden><i data-lucide="circle-alert"></i><div><b id="errT">Gagal masuk</b><span id="errM"></span></div></div>
         <form id="form" class="oc-stack oc-reveal" novalidate>
           <div class="m7-field"><label class="m7-label" for="u">Username</label><input class="m7-input" id="u" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="contoh atau contoh@7mit" required><span class="m7-help">Boleh dengan atau tanpa @7mit.</span></div>
-          <div class="m7-field"><label class="m7-label" for="p">Password</label><div class="oc-pw"><input class="m7-input" id="p" name="password" type="password" autocomplete="current-password" required><button type="button" class="m7-btn m7-btn-ghost m7-btn-sm" id="showPw" aria-pressed="false"><i data-lucide="eye"></i><span>Tampilkan</span></button></div><a class="oc-forgot" href="https://akun.7mit.org/forgot-pwd" target="_blank" rel="noopener noreferrer"><i data-lucide="key-round"></i>Lupa password?</a></div>
+          <div class="m7-field"><label class="m7-label" for="p">Password</label><div class="oc-pw"><input class="m7-input" id="p" name="password" type="password" autocomplete="current-password" required aria-describedby="pwErr"><span class="oc-pwfx" id="pwfx" aria-hidden="true"></span><button type="button" class="m7-btn m7-btn-ghost m7-btn-sm" id="showPw" aria-pressed="false"><i data-lucide="eye"></i><span>Tampilkan</span></button></div><a class="oc-forgot" href="https://akun.7mit.org/forgot-pwd" target="_blank" rel="noopener noreferrer"><i data-lucide="key-round"></i>Lupa password?</a><span class="m7-help" id="pwErr" role="alert" hidden></span></div>
           <button class="m7-btn m7-btn-primary m7-btn-lg" id="go" type="submit"><i data-lucide="log-in"></i><span id="goT">Masuk</span></button>
         </form>
         <div class="oc-sep oc-reveal">atau</div>
@@ -133,7 +150,7 @@ function progress(){var done=document.querySelectorAll('#steps li.ok,#steps li.w
 function step(name,state){var li=document.querySelector('#steps li[data-s="'+name+'"]');if(!li)return;li.className=state;var ic=state==='ok'?'check':state==='warn'?'triangle-alert':state==='run'?'loader-circle':'';li.querySelector('.oc-dot').innerHTML=ic?'<i data-lucide="'+ic+'"></i>':'';icons();progress()}
 function resetSteps(){['auth','role','trust','open'].forEach(function(s){step(s,'')});$('err2').hidden=true;$('stepsActions').hidden=true}
 async function enter(token,profile,opts){
-  opts=opts||{};view('viewSteps');resetSteps();
+  opts=opts||{};if(!opts.quiet)view('viewSteps');resetSteps();
   $('stepsTitle').textContent='Menyiapkan OneClass…';
   try{
     step('auth','run');
@@ -149,22 +166,87 @@ async function enter(token,profile,opts){
     $('stepsTitle').textContent='Halo, '+(profile.display_name||'selamat datang');
     $('stepsSub').textContent='Masuk sebagai '+LABEL[mode]+(profile.role&&profile.role!==LABEL[mode]?' · '+profile.role:'')+(tl?'':' (TrustLayer belum dapat dihubungi; server tetap menegakkan izin)');
     step('open','ok');
+    if(opts.quiet){
+      // Animasi centang selesai dulu, lalu kartu memudar dan ruang kerja muncul dari blur.
+      $('goT').textContent='Selamat datang'+(profile.display_name?', '+String(profile.display_name).split(' ')[0]:'');
+      var wait=Math.max(0,1150-(performance.now()-(opts.since||0)));
+      try{sessionStorage.setItem('oc_enter_fx','1')}catch(e){}
+      setTimeout(function(){document.querySelector('.oc').classList.add('oc-leave');setTimeout(function(){location.replace(S.homeFor(mode))},reduced()?0:620)},wait);
+      return;
+    }
     if(!opts.fast&&window.OneClassMotion)window.OneClassMotion.confetti({y:.3});
     setTimeout(function(){location.replace(S.homeFor(mode))},opts.fast?150:1150);
   }catch(e){
+    if(opts.quiet){view('viewSteps')}
     S.clear();$('err2M').textContent=String(e&&e.message||'Terjadi kesalahan.');$('err2').hidden=false;$('stepsActions').hidden=false;
   }
 }
+// ---- label tombol berganti (teks lama naik, teks baru masuk dari bawah)
+var SVG={login:'<path d="m10 17 5-5-5-5"/><path d="M15 12H3"/><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>',spin:'<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',check:'<path d="M20 6 9 17l-5-5"/>'};
+function setGo(text,ic){var b=$('go');b.innerHTML='<span class="oc-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"'+(ic==='spin'?' class="oc-spin"':'')+'>'+SVG[ic]+'</svg><span id="goT"></span></span>';$('goT').textContent=text}
+function reduced(){return !!(window.OneClassMotion&&window.OneClassMotion.reduced())||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)}
+function pwError(msg){var f=$('p').closest('.m7-field'),h=$('pwErr');if(msg){h.textContent=msg;h.hidden=false;f.classList.add('is-error')}else{h.hidden=true;f.classList.remove('is-error')}}
+// Posisi tiap titik password (sama dengan yang digambar browser) relatif ke kolom.
+function dotSpots(){
+  var inp=$('p'),v=inp.value,cs=getComputedStyle(inp),r=inp.getBoundingClientRect();
+  var c=dotSpots.c||(dotSpots.c=document.createElement('canvas').getContext('2d'));
+  c.font=cs.fontStyle+' '+cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;
+  var ls=parseFloat(cs.letterSpacing)||0,pl=parseFloat(cs.paddingLeft)+parseFloat(cs.borderLeftWidth),pr=parseFloat(cs.paddingRight),masked=inp.type==='password';
+  var out=[],x=pl-(inp.scrollLeft||0),fs=parseFloat(cs.fontSize)||15;
+  for(var i=0;i<v.length;i++){var ch=masked?'\u2022':v[i],w=c.measureText(ch).width+ls;if(x+w/2>pl-2&&x+w/2<r.width-pr)out.push({x:x+w/2,y:r.height/2});x+=w}
+  return{list:out,rect:r,size:Math.max(5,Math.round(fs*.42))};
+}
+// Password salah: titik-titik jatuh dari kolom, memantul di atas tombol Masuk, lalu menggelinding keluar.
+function dropDots(){
+  var sp=dotSpots(),inp=$('p');inp.value='';
+  if(reduced()||!sp.list.length)return;
+  var floor=$('go').getBoundingClientRect(),G=2600,n=sp.list.length,dots=[];
+  sp.list.forEach(function(p,i){
+    var d=document.createElement('span');d.className='oc-fall';d.style.width=d.style.height=sp.size+'px';document.body.appendChild(d);
+    dots.push({el:d,x:sp.rect.left+p.x-sp.size/2,y:sp.rect.top+p.y-sp.size/2,vx:90+Math.random()*90,vy:-(40+Math.random()*120),t:(n-1-i)*38,on:false,life:0});
+  });
+  var last=performance.now();
+  (function tick(now){
+    var dt=Math.min(.033,(now-last)/1000),alive=0;last=now;
+    dots.forEach(function(d){
+      if(d.done)return;alive++;
+      d.t-=dt*1000;if(d.t>0){d.el.style.transform='translate('+d.x+'px,'+d.y+'px)';return}
+      d.life+=dt;d.vy+=G*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;
+      var bottom=d.y+sp.size;
+      if(d.vy>0&&bottom>=floor.top&&bottom-d.vy*dt<=floor.top+2&&d.x+sp.size/2>floor.left&&d.x+sp.size/2<floor.right){d.y=floor.top-sp.size;d.vy=Math.abs(d.vy)>140?-d.vy*.34:0;d.vx=Math.max(d.vx*.985,150)}
+      if(d.y>innerHeight+40||d.x>innerWidth+40||d.life>2.6){d.done=true;d.el.remove();return}
+      d.el.style.transform='translate('+d.x+'px,'+d.y+'px)';d.el.style.opacity=d.life>2.1?String(Math.max(0,(2.6-d.life)/.5)):'';
+    });
+    if(alive)requestAnimationFrame(tick);
+  })(last);
+}
+// Password benar: titik menyatu ke tengah, berubah jadi lingkaran hijau dengan centang.
+function mergeDots(){
+  var sp=dotSpots(),fx=$('pwfx'),inp=$('p');fx.innerHTML='';
+  var cx=sp.rect.width/2,els=sp.list.map(function(p){var d=document.createElement('span');d.className='oc-merge';d.style.left=p.x+'px';d.style.width=d.style.height=sp.size+'px';d.style.margin=(-sp.size/2)+'px 0 0 '+(-sp.size/2)+'px';fx.appendChild(d);return d});
+  inp.value='';inp.classList.add('oc-ok');
+  var done=function(){fx.innerHTML='<span class="oc-okdot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>'};
+  if(reduced()||!els.length){done();return}
+  requestAnimationFrame(function(){els.forEach(function(d){d.style.left=cx+'px'})});
+  setTimeout(function(){if(els[0]){els.slice(1).forEach(function(d){d.remove()});els[0].style.width=(sp.size*3)+'px';els[0].style.marginLeft=(-sp.size*1.5)+'px'}},340);
+  setTimeout(function(){if(els[0]){els[0].style.width=sp.size+'px';els[0].style.marginLeft=(-sp.size/2)+'px'}},520);
+  setTimeout(done,660);
+}
+function resetPwFx(){var fx=$('pwfx');if(fx)fx.innerHTML='';$('p').classList.remove('oc-ok')}
 async function login(accountKey){
-  hideErr();var b=$('go');b.disabled=true;$('goT').textContent='Memeriksa…';
+  hideErr();pwError('');resetPwFx();var b=$('go');b.disabled=true;setGo('Memeriksa…','spin');
+  var ok=false;
   try{
     var r=await S.akun({action:'login',username:pendingCreds.u,password:pendingCreds.p,account_key:accountKey||''});
     if(r.status===409&&r.data.selection_required){showRoles(r.data.accounts||[]);return}
+    if(r.status===401){view('viewLogin');dropDots();pwError(r.data.error||'Username atau password tidak sesuai. Coba lagi.');setTimeout(function(){$('p').focus()},60);return}
     if(!r.ok)throw new Error(r.data.error||'Username atau password tidak sesuai.');
-    pendingCreds=null;$('p').value='';
-    await enter(r.data.token,r.data.profile);
-  }catch(e){showErr('Gagal masuk',String(e&&e.message||'Coba lagi.'));view('viewLogin')}
-  finally{b.disabled=false;$('goT').textContent='Masuk'}
+    pendingCreds=null;ok=true;
+    if(document.getElementById('viewLogin').hidden){$('p').value='';await enter(r.data.token,r.data.profile);return}
+    mergeDots();setGo('Selamat datang','check');b.classList.add('oc-done');
+    await enter(r.data.token,r.data.profile,{quiet:true,since:performance.now()});
+  }catch(e){ok=false;resetPwFx();showErr('Gagal masuk',String(e&&e.message||'Coba lagi.'));view('viewLogin')}
+  finally{if(!ok){b.disabled=false;b.classList.remove('oc-done');setGo('Masuk','login')}}
 }
 function showRoles(accounts){
   var box=$('roles');box.innerHTML='';
@@ -182,6 +264,7 @@ $('form').addEventListener('submit',function(e){
   if(!u||!p){showErr('Lengkapi isian','Masukkan username dan password akun.7mit.');return}
   pendingCreds={u:u,p:p};login('');
 });
+$('p').addEventListener('input',function(){if(!$('pwErr').hidden)pwError('')});
 $('rolesBack').addEventListener('click',function(){pendingCreds=null;view('viewLogin')});
 $('stepsBack').addEventListener('click',function(){view('viewLogin')});
 $('showPw').addEventListener('click',function(){var p=$('p'),on=p.type==='password';p.type=on?'text':'password';this.textContent=on?'Sembunyikan':'Tampilkan';this.setAttribute('aria-pressed',String(on))});
