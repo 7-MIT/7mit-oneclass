@@ -395,7 +395,8 @@ async function login(accountKey){
     var r=await S.akun({action:'login',username:pendingCreds.u,password:pendingCreds.p,account_key:accountKey||''});
     if(r.status===409&&r.data.selection_required){
       // Password sudah cocok di server: centang dulu, baru pilih tipe akun.
-      if(current()==='viewLogin'&&!reduced()){var t0=performance.now();goWin();mergeDots();await new Promise(function(z){setTimeout(z,Math.max(0,1250-(performance.now()-t0)))})}
+      // Centang hijau selalu tampil dulu (tanpa gerak bila "kurangi gerakan" aktif), baru pindah ke Pilih peran.
+      if(current()==='viewLogin'){var t0=performance.now();goWin();mergeDots();await new Promise(function(z){setTimeout(z,Math.max(0,(reduced()?900:1250)-(performance.now()-t0)))})}
       showRoles(r.data.accounts||[]);await swapQ;resetPwFx();$('p').value='';meter();return}
     if(r.status===401){
       if(current()!=='viewLogin'){$('p').value='';meter();swapView('viewLogin',-1)}
