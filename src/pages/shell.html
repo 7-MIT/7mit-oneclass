@@ -445,8 +445,10 @@ eye(false);
 $('showPw').addEventListener('click',function(){var p=$('p'),on=p.type==='password';p.type=on?'text':'password';eye(on);
   var b=this;b.classList.remove('oc-flip');p.classList.remove('oc-unblur');void p.offsetWidth;b.classList.add('oc-flip');if(p.value)p.classList.add('oc-unblur')});
 $('google').addEventListener('click',async function(){
-  hideErr();var b=this;b.disabled=true;
-  try{await S.startGoogle()}catch(e){showErr('Sign in with Google gagal dimulai',String(e&&e.message||''));b.disabled=false}
+  hideErr();var b=this;b.disabled=true;var M=window.OneClassMotion,lq=null;
+  // Panel cair menutup layar dulu, lalu diarahkan ke Google; halaman callback membuka panelnya.
+  try{if(M&&M.liquidCover)lq=await M.liquidCover();await S.startGoogle()}
+  catch(e){if(M&&M.liquidReveal)await M.liquidReveal(lq);showErr('Sign in with Google gagal dimulai',String(e&&e.message||''));b.disabled=false}
 });
 
 // ---- gerak: kata berganti, huruf judul muncul, orb mengikuti kursor, kartu bergetar saat galat, progres, konfeti

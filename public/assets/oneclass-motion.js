@@ -24,6 +24,18 @@
     })(t0);
   })}
   // Tutup layar dengan panel cair lalu pindah halaman; halaman tujuan membuka panelnya sendiri.
+  // Tutup layar tanpa pindah halaman (mis. sebelum diarahkan ke Google); hasilnya elemen panel untuk dibuka lagi bila batal.
+  function liquidCover(){
+    try{sessionStorage.setItem('oc_enter_fx','1')}catch(e){}
+    if(reduced())return Promise.resolve(null);
+    var el=liquidEl();el.style.pointerEvents='auto';el.style.clipPath='inset(0 0 0 100%)';
+    return liquid(el,true,1,720).then(function(){return el});
+  }
+  function liquidReveal(el){
+    try{sessionStorage.removeItem('oc_enter_fx')}catch(e){}
+    if(!el)return Promise.resolve();
+    return liquid(el,false,-1,700).then(function(){el.remove()});
+  }
   function liquidGo(url){
     try{sessionStorage.setItem('oc_enter_fx','1')}catch(e){}
     if(reduced()){location.replace(url);return}
@@ -107,6 +119,6 @@
     try{new MutationObserver(function(ms){var q=false;ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1)q=true})});if(q)requestAnimationFrame(function(){scan(document)})}).observe(document.body,{childList:true,subtree:true})}catch(e){}
     setTimeout(function(){document.querySelectorAll('.oc-rv:not(.oc-in)').forEach(function(el){el.classList.add('oc-in')})},3000);   // jaring pengaman
   }
-  window.OneClassMotion={confetti:confetti,count:countIn,reveal:scan,reduced:reduced,liquidGo:liquidGo};
+  window.OneClassMotion={confetti:confetti,count:countIn,reveal:scan,reduced:reduced,liquidGo:liquidGo,liquidCover:liquidCover,liquidReveal:liquidReveal};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

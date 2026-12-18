@@ -9,6 +9,8 @@
 <link rel="icon" href="/assets/logo-7mit.jpg">
 <link rel="stylesheet" href="/assets/design.7mit.css">
 <link rel="stylesheet" href="/assets/oneclass-motion.css">
+<script>(function(d){try{if(sessionStorage.getItem("oc_enter_fx")&&!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)){d.classList.add("oc-liq");setTimeout(function(){d.classList.remove("oc-liq")},5000)}}catch(e){}})(document.documentElement)</script>
+<style>html.oc-liq::after{content:"";position:fixed;inset:0;z-index:2147483000;background:linear-gradient(140deg,#a01d2d,#7a1424 55%,#55101b)}</style>
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 <style>
 html,body{margin:0;min-height:100%}body{background:var(--surface);color:var(--ink)}
@@ -75,7 +77,8 @@ async function finish(client,data){
   $('m').textContent='Masuk sebagai '+LABEL[mode]+(data.profile.role&&data.profile.role!==LABEL[mode]?' · '+data.profile.role:'')+(tl?'':' (TrustLayer belum dapat dihubungi; server tetap menegakkan izin)');
   step('open','ok');
   if(window.OneClassMotion)window.OneClassMotion.confetti({y:.3});
-  setTimeout(function(){location.replace(S.homeFor(mode))},1150);
+  // Transisi cair ke portal (panel menutup layar, portal membukanya).
+  setTimeout(function(){var M=window.OneClassMotion,u=S.homeFor(mode);if(M&&M.liquidGo)M.liquidGo(u);else location.replace(u)},1150);
 }
 async function run(){
   step('auth','run');
