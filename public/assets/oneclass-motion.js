@@ -6,8 +6,33 @@
   syncReduce();if(mq&&mq.addEventListener)mq.addEventListener('change',syncReduce);
   try{new MutationObserver(function(){syncReduce()}).observe(root,{attributes:true,attributeFilter:['class']})}catch(e){}
   root.classList.add('oc-js');
-  /* ---- baru masuk dari halaman login: ruang kerja muncul dari blur (sekali saja) ---- */
-  try{if(sessionStorage.getItem('oc_enter_fx')){sessionStorage.removeItem('oc_enter_fx');if(!reduced()){root.classList.add('oc-enter');setTimeout(function(){root.classList.remove('oc-enter')},1100)}}}catch(e){}
+  /* ---- transisi cair antarhalaman (login -> portal): panel maroon dengan tepi bergelombang ---- */
+  function liquidEl(){var el=document.createElement('div');el.className='oc-liquid';el.setAttribute('aria-hidden','true');el.innerHTML='<i></i><i></i><i></i>';(document.body||root).appendChild(el);return el}
+  function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
+  // cover=true: panel menutup layar; dir=1 tepi bergerak kiri->kanan. Tepinya satu lengkung + riak yang ikut bergoyang.
+  function liquid(el,cover,dir,dur){return new Promise(function(res){
+    var N=56,a=Math.random()*6.283,b=Math.random()*6.283,raw=[],i;for(i=0;i<N;i++)raw.push(Math.sin(a+i*.09));
+    var lo=Math.min.apply(null,raw),hi=Math.max.apply(null,raw),off=raw.map(function(v){return hi-lo<1e-6?.5:(v-lo)/(hi-lo)}),K=.36,t0=performance.now();
+    var fillLeft=(cover&&dir>0)||(!cover&&dir<0);
+    (function f(now){
+      var p=Math.min(1,(now-t0)/dur),tt=(now-t0)/1000,W=innerWidth,H=innerHeight,pts=[];
+      for(i=0;i<N;i++){var l=Math.max(0,Math.min(1,(p-off[i]*K)/(1-K))),e=ease(l),s=Math.sin(Math.PI*e);
+        var wob=(Math.sin(i*.34+tt*7+b)*.03+Math.sin(i*.13-tt*4.5+a)*.022)*s,x=(e+wob)*W;if(dir<0)x=W-x;
+        pts.push(x.toFixed(1)+'px '+(i/(N-1)*(H+4)-2).toFixed(1)+'px')}
+      var side=fillLeft?'-2px':(W+2)+'px';el.style.clipPath='polygon('+side+' -2px,'+pts.join(',')+','+side+' '+(H+2)+'px)';
+      if(p<1)requestAnimationFrame(f);else{el.style.clipPath=cover?'inset(0)':'inset(0 0 0 100%)';res()}
+    })(t0);
+  })}
+  // Tutup layar dengan panel cair lalu pindah halaman; halaman tujuan membuka panelnya sendiri.
+  function liquidGo(url){
+    try{sessionStorage.setItem('oc_enter_fx','1')}catch(e){}
+    if(reduced()){location.replace(url);return}
+    var el=liquidEl();el.style.pointerEvents='auto';el.style.clipPath='inset(0 0 0 100%)';
+    liquid(el,true,1,720).then(function(){location.replace(url)});
+  }
+  /* ---- baru masuk dari halaman login: panel cair yang menutupi layar tersapu pergi (sekali saja) ---- */
+  try{if(sessionStorage.getItem('oc_enter_fx')){sessionStorage.removeItem('oc_enter_fx');if(!reduced()){var lq=liquidEl();lq.style.clipPath='inset(0)';root.classList.remove('oc-liq');setTimeout(function(){liquid(lq,false,1,880).then(function(){lq.remove()})},160)}}}catch(e){}
+  root.classList.remove('oc-liq');
   var fine=window.matchMedia&&window.matchMedia('(hover:hover) and (pointer:fine)').matches;
 
   /* ---- muncul bertahap (hanya elemen halaman baru) ---- */
@@ -82,6 +107,6 @@
     try{new MutationObserver(function(ms){var q=false;ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1)q=true})});if(q)requestAnimationFrame(function(){scan(document)})}).observe(document.body,{childList:true,subtree:true})}catch(e){}
     setTimeout(function(){document.querySelectorAll('.oc-rv:not(.oc-in)').forEach(function(el){el.classList.add('oc-in')})},3000);   // jaring pengaman
   }
-  window.OneClassMotion={confetti:confetti,count:countIn,reveal:scan,reduced:reduced};
+  window.OneClassMotion={confetti:confetti,count:countIn,reveal:scan,reduced:reduced,liquidGo:liquidGo};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

@@ -65,7 +65,9 @@ def patch(html, mode):
     # 4. penjaga awal + penanda mode (sebelum skrip lain berjalan)
     guard = ('<script>window.K7_ONECLASS={mode:"%s",version:"%s"};(function(){try{var v=JSON.parse(localStorage.getItem("kelas7mit_persistent_account_session_v1")||"null");'
              'var ok=v&&/^[0-9a-f-]{36}$/i.test(String(v.token||""))&&v.profile&&v.profile.account_type==="%s";'
-             'if(!ok){location.replace("/");}}catch(e){location.replace("/")}})();</script>') % (mode, APP_VERSION, mode)
+             'if(!ok){location.replace("/");}}catch(e){location.replace("/")}})();'
+             '(function(d){try{if(sessionStorage.getItem("oc_enter_fx")&&!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)){d.classList.add("oc-liq");setTimeout(function(){d.classList.remove("oc-liq")},5000)}}catch(e){}})(document.documentElement);</script>'
+             '<style>html.oc-liq::after{content:"";position:fixed;inset:0;z-index:2147483000;background:linear-gradient(140deg,#a01d2d,#7a1424 55%%,#55101b)}</style>') % (mode, APP_VERSION, mode)
     html = sub1(r'(<meta charset="utf-8">)', lambda m: m.group(1) + '\n' + guard, html, 'meta charset', re.I)
     # 5. TrustLayer: konfigurasi, sesi bersama, dan klien pemeriksa
     html = sub1(r'</head>', '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,600;0,700;1,600;1,700&display=swap">\n</head>', html, 'head end')

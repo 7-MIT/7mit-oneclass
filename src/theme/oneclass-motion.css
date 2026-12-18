@@ -75,3 +75,10 @@ html.oc-reduce .m7-badge,html.oc-reduce .m7-alert,html.oc-reduce .m7-bar>i{anima
 /* Setelah login: ruang kerja muncul dari blur */
 @keyframes oc-enter{from{opacity:0;filter:blur(14px)}to{opacity:1;filter:blur(0)}}
 html.oc-enter:not(.oc-reduce) body{animation:oc-enter .8s cubic-bezier(.2,.8,.2,1) both}
+
+/* Transisi cair login -> portal */
+.oc-liquid{position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden;background:linear-gradient(140deg,#a01d2d,#7a1424 55%,#55101b);will-change:clip-path}
+.oc-liquid i{position:absolute;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.45),rgba(255,255,255,.07) 45%,rgba(0,0,0,.2) 100%)}
+.oc-liquid i:nth-child(1){width:min(38vw,420px);aspect-ratio:1;right:9%;bottom:12%}
+.oc-liquid i:nth-child(2){width:min(16vw,180px);aspect-ratio:1;left:-3%;bottom:-4%;opacity:.75}
+.oc-liquid i:nth-child(3){width:min(9vw,96px);aspect-ratio:1;left:22%;top:14%;opacity:.55}

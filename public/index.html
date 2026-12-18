@@ -271,12 +271,11 @@ async function enter(token,profile,opts){
     if(opts.quiet){
       // Centang selesai, kartu berputar ke sapaan + confetti, lalu kartu memudar dan ruang kerja muncul dari blur.
       await welcome(profile,mode,tl,opts.since);
-      try{sessionStorage.setItem('oc_enter_fx','1')}catch(e){}
-      document.querySelector('.oc').classList.add('oc-leave');setTimeout(function(){location.replace(S.homeFor(mode))},reduced()?0:620);
+      go(S.homeFor(mode));
       return;
     }
     if(!opts.fast&&window.OneClassMotion)window.OneClassMotion.confetti({y:.3});
-    setTimeout(function(){location.replace(S.homeFor(mode))},opts.fast?150:1150);
+    setTimeout(function(){if(opts.fast)location.replace(S.homeFor(mode));else go(S.homeFor(mode))},opts.fast?150:1150);
   }catch(e){
     if(opts.quiet){var c=$('card');c.style.transform='';c.style.minHeight='';swapView('viewSteps',1)}
     S.clear();$('err2M').textContent=String(e&&e.message||'Terjadi kesalahan.');$('err2').hidden=false;$('stepsActions').hidden=false;
@@ -327,6 +326,8 @@ function welcome(profile,mode,tl,since){return new Promise(function(done){
     },300);
   },Math.max(0,1150-(performance.now()-(since||0))));
 })}
+// Pindah ke portal dengan transisi cair (panel maroon menutup layar, portal membukanya).
+function go(url){if(window.OneClassMotion&&window.OneClassMotion.liquidGo)window.OneClassMotion.liquidGo(url);else location.replace(url)}
 function reduced(){return !!(window.OneClassMotion&&window.OneClassMotion.reduced())||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)}
 function pwError(msg){var f=$('p').closest('.m7-field'),h=$('pwErr');h.textContent=msg||'';f.classList.toggle('is-error',!!msg)}
 // Posisi tiap titik password (sama dengan yang digambar browser) relatif ke kolom.
